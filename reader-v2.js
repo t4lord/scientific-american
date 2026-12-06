@@ -179,7 +179,7 @@ async function selectPublication() {
   el('scanStatus').textContent = 'تحميل العدد…';
 
   try {
-    const response = await fetch('archive/' + id + '.json', { cache: 'no-store' });
+    const response = await fetch('archive/' + id + '.json');
     if (!response.ok) throw Error();
     const data = await response.json();
     if (token !== request) return;
