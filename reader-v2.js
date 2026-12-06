@@ -12,20 +12,31 @@ let lastWheel = 0;
 let consumed = false;
 let lastStep = 0;
 
+const mark = el('highlight');
+const MARK_ANCHOR = 0.3;
+const mini = document.createElement('div');
+mini.id = 'minimap'; mini.hidden = true; mini.setAttribute('aria-hidden','true');
+mini.innerHTML = '<img alt="" draggable="false"><div class="view"></div><div class="dot"></div>';
+const miniImg=mini.querySelector('img'), miniView=mini.querySelector('.view'), miniDot=mini.querySelector('.dot');
+const progress=document.createElement('div'); progress.id='progress'; viewport.append(mini,progress);
+function pulse(){if(mark.hidden)return;mark.classList.remove('pulse');void mark.offsetWidth;mark.classList.add('pulse');}
 function frame() {
   if (!issue || !scan.complete || !scan.naturalWidth) return;
   const section = issue.sections[current];
   const w = viewport.clientWidth, h = viewport.clientHeight;
   const imageW = scan.naturalWidth, imageH = scan.naturalHeight;
   const scale = (overview || section.width === 1) ? Math.min(w / imageW, h / imageH) : w / (imageW * section.width);
-  function offset(size, imageSize, center) {
+  function offset(size, imageSize, center, anchor) {
     const extent = imageSize * scale;
     if (extent <= size) return (size - extent) / 2;
-    return Math.min(0, Math.max(size - extent, size / 2 - extent * center));
+    return Math.min(0, Math.max(size - extent, anchor === undefined ? size / 2 - extent * center : size * MARK_ANCHOR - extent * anchor));
   }
-  const x = offset(w, imageW, section.x), y = offset(h, imageH, section.y);
-  const mark=el('highlight'); if(mark){const b=section.highlight;mark.hidden=!b;if(b){Object.assign(mark.style,{left:(x+b[0]*imageW*scale)+'px',top:(y+b[1]*imageH*scale)+'px',width:(b[2]*imageW*scale)+'px',height:(b[3]*imageH*scale)+'px'});}}
+  const box=section.highlight; const x = offset(w, imageW, section.x), y = offset(h, imageH, section.y, box ? box[1]+box[3]/2 : undefined);
+  const mark=el('highlight'); if(mark){const b=section.highlight;mark.hidden=!b;if(b){Object.assign(mark.style,{left:(x+b[0]*imageW*scale)+'px',top:(y+b[1]*imageH*scale)+'px',width:Math.max(b[2]*imageW*scale,10)+'px',height:Math.max(b[3]*imageH*scale,10)+'px'});}}
   scan.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
+  const extentW=imageW*scale, extentH=imageH*scale;
+  Object.assign(miniView.style,{left:(extentW<=w?0:-x/extentW*100)+'%',top:(extentH<=h?0:-y/extentH*100)+'%',width:Math.min(1,w/extentW)*100+'%',height:Math.min(1,h/extentH)*100+'%'});
+  miniDot.hidden=!box;if(box)Object.assign(miniDot.style,{left:box[0]*100+'%',top:box[1]*100+'%',width:box[2]*100+'%',height:box[3]*100+'%'});
 }
 
 function render(index) {
@@ -34,6 +45,9 @@ function render(index) {
   const section = issue.sections[index];
   el('sections').value = String(index);
   el('section-list')?.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',String(i===index)));
+  const list=el('section-list'), button=list?.children[index];
+  if(button){const l=list.getBoundingClientRect(),r=button.getBoundingClientRect();if(r.top<l.top)list.scrollTop-=l.top-r.top;else if(r.bottom>l.bottom)list.scrollTop+=r.bottom-l.bottom;}
+  progress.style.width=((index+1)/issue.sections.length*100)+'%';
   el('headline').textContent = section.title;
   el('copy').textContent = section.text;
   el('copy').parentElement.scrollTop = 0;
@@ -45,10 +59,10 @@ function render(index) {
   el('zoom').setAttribute('aria-pressed', String(overview));
   scan.alt = 'صفحة من ' + el('publication').textContent + '، موضع ' + section.title;
   if (scan.getAttribute('src') !== section.image) {
-    scan.hidden = true;
+    scan.hidden = true; mark.hidden=true;mini.hidden=true;
     el('scanStatus').textContent = 'تحميل الصفحة…';
     scan.src = section.image;
-  } else frame();
+  } else {frame();pulse();}
 }
 
 async function selectPublication() {
@@ -80,7 +94,8 @@ async function selectPublication() {
     if (token === request) el('scanStatus').textContent = 'تعذّر تحميل العدد. أعد تحميل الصفحة للمحاولة مجددًا.';
   }
 }
-scan.onload = () => { if (issue) { frame(); scan.hidden = false; el('scanStatus').textContent = ''; } };
+scan.onload=()=>{if(!issue)return;if(miniImg.getAttribute('src')!==scan.src)miniImg.src=scan.src;mini.style.width=(scan.naturalWidth>scan.naturalHeight?120:68)+'px';mini.hidden=false;frame();scan.hidden=false;el('scanStatus').textContent='';pulse();};
+mini.onclick=event=>{if(!issue)return;const r=mini.getBoundingClientRect(),px=(event.clientX-r.left)/r.width,py=(event.clientY-r.top)/r.height;let best=-1,dist=Infinity;issue.sections.forEach((s,i)=>{if(s.image!==issue.sections[current].image)return;const b=s.highlight,cx=b?b[0]+b[2]/2:s.x,cy=b?b[1]+b[3]/2:s.y,d=(cx-px)**2+(cy-py)**2;if(d<dist){dist=d;best=i;}});if(best>=0&&best!==current)jump(best);};
 scan.onerror = () => { if (issue) el('scanStatus').textContent = 'تعذّر عرض الصورة. يمكنك فتح المصدر الأصلي.'; };
 function jump(index) { overview = false; render(index); }
 el('sections').onchange = e => jump(Number(e.target.value));
@@ -108,6 +123,7 @@ viewport.addEventListener('wheel', event => {
   }
 }, {passive:false});
 viewport.onkeydown = event => {
+  if(issue&&(event.key==='Home'||event.key==='End')){event.preventDefault();jump(event.key==='Home'?0:issue.sections.length-1);return;}
   const direction = {ArrowDown:1, PageDown:1, ArrowUp:-1, PageUp:-1}[event.key];
   if (direction && issue && current + direction >= 0 && current + direction < issue.sections.length) {
     event.preventDefault();
