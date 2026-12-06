@@ -6,33 +6,36 @@
   <meta name="theme-color" content="#132b2a">
   <title>العلوم الأمريكية | أرشيف الأعداد</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="reader.css?v=3">
-  <script defer src="reader-v2.js?v=3"></script>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="reader.css?v=4">
+  <script defer src="reader-v2.js?v=4"></script>
 </head>
 <body>
   <header>
     <div class="masthead"><strong>العلوم الأمريكية</strong><span>قارئ الأعداد المصوّرة</span></div>
     <nav aria-label="الجرائد والمجلات"><a aria-current="page" href="index.html">Scientific American</a><a href="french.html">Journal des Sçavans</a><a href="british.html">Philosophical Transactions</a></nav>
   </header>
-  <main id="science">
+  <main id="science" data-publication="science">
     <section class="issue-head">
       <div><h1 id="publication">العلوم الأمريكية</h1><p id="edition"></p></div>
       <div class="links"><a href="issues.html">تصفّح الأعداد</a><a id="source" target="_blank" rel="noopener">المصدر الأصلي</a></div>
     </section>
     <div class="reader">
       <div class="canvas">
-        <div id="viewport" tabindex="0" role="region" aria-label="صورة المجلة، استخدم عجلة الفأرة أو سهمي الأعلى والأسفل للتنقل">
+        <div id="viewport" tabindex="0" role="region" aria-label="صورة المجلة، استخدم عجلة الفأرة أو الأسهم أو السحب للتنقل">
           <img id="scan" alt="" draggable="false"><div id="highlight" hidden></div><div id="scanStatus" role="status"></div>
         </div>
-        <div class="caption"><span id="position"></span><button id="zoom" aria-pressed="false">عرض الصفحة كاملة</button></div>
+        <div class="caption"><span id="position"></span><button type="button" id="zoom" aria-pressed="false">عرض الصفحة كاملة</button></div>
       </div>
       <aside>
-        <label for="sections">فهرس المقاطع</label><select id="sections" hidden></select><div id="section-list" aria-label="عناوين العدد"></div>
+        <p id="sections-label" class="section-label">فهرس المقاطع</p>
+        <div id="section-list" role="navigation" aria-labelledby="sections-label"></div>
         <article aria-live="polite"><h2 id="headline"></h2><p id="copy"></p></article>
-        <div class="controls"><button id="prev">السابق</button><button id="next">التالي</button></div>
+        <div class="controls"><button type="button" id="prev">السابق</button><button type="button" id="next">التالي</button></div>
       </aside>
     </div>
-    <p class="hint">مرّر فوق صورة المجلة للانتقال بين المقاطع، أو اختر عنوانًا من الفهرس.</p>
-  
-</main>
-</body></html>
+    <p class="hint">مرّر فوق صورة المجلة أو اسحب يمينًا ويسارًا للانتقال بين المقاطع، أو اختر عنوانًا من الفهرس.</p>
+  </main>
+</body>
+</html>

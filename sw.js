@@ -1,1 +1,64 @@
-self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>e.waitUntil(Promise.all([self.clients.claim(),caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('sciam-')).map(k=>caches.delete(k))))])));
+'use strict';
+
+const CACHE_NAME = 'sciam-shell-v5';
+const APP_SHELL = [
+  './',
+  './index.html',
+  './french.html',
+  './british.html',
+  './issues.html',
+  './reader.css?v=4',
+  './reader-v2.js?v=4',
+  './issues.css?v=1',
+  './issues.js?v=1',
+  './manifest.json',
+  './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './archive/science.json',
+  './archive/french.json',
+  './archive/british.json',
+  './archive/science.webp'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then(cache => cache.addAll(APP_SHELL))
+      .catch(() => {})
+      .then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    Promise.all([
+      self.clients.claim(),
+      caches
+        .keys()
+        .then(keys =>
+          Promise.all(keys.filter(k => k.startsWith('sciam-') && k !== CACHE_NAME).map(k => caches.delete(k)))
+        )
+    ])
+  );
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== self.location.origin) return;
+
+  event.respondWith(
+    fetch(req)
+      .then(res => {
+        if (res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(req, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(req))
+  );
+});

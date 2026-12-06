@@ -6,8 +6,10 @@
   <meta name="theme-color" content="#132b2a">
   <title>المعاملات الفلسفية البريطانية | أرشيف الأعداد</title>
   <link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="reader.css?v=3">
-  <script defer src="reader-v2.js?v=3"></script>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="reader.css?v=4">
+  <script defer src="reader-v2.js?v=4"></script>
 </head>
 <body>
   <header>
@@ -21,18 +23,19 @@
     </section>
     <div class="reader">
       <div class="canvas">
-        <div id="viewport" tabindex="0" role="region" aria-label="صورة المجلة، استخدم عجلة الفأرة أو سهمي الأعلى والأسفل للتنقل">
+        <div id="viewport" tabindex="0" role="region" aria-label="صورة المجلة، استخدم عجلة الفأرة أو الأسهم أو السحب للتنقل">
           <img id="scan" alt="" draggable="false"><div id="highlight" hidden></div><div id="scanStatus" role="status"></div>
         </div>
-        <div class="caption"><span id="position"></span><button id="zoom" aria-pressed="false">عرض الصفحة كاملة</button></div>
+        <div class="caption"><span id="position"></span><button type="button" id="zoom" aria-pressed="false">تكبير الصفحة</button></div>
       </div>
       <aside>
-        <label for="sections">فهرس المقاطع</label><select id="sections" hidden></select><div id="section-list" aria-label="عناوين العدد"></div>
+        <p id="sections-label" class="section-label">فهرس المقاطع</p>
+        <div id="section-list" role="navigation" aria-labelledby="sections-label"></div>
         <article aria-live="polite"><h2 id="headline"></h2><p id="copy"></p></article>
-        <div class="controls"><button id="prev">السابق</button><button id="next">التالي</button></div>
+        <div class="controls"><button type="button" id="prev">السابق</button><button type="button" id="next">التالي</button></div>
       </aside>
     </div>
-    <p class="hint">مرّر فوق صورة المجلة للانتقال بين المقاطع، أو اختر عنوانًا من الفهرس.</p>
-  
-</main>
-</body></html>
+    <p class="hint">مرّر فوق صورة المجلة أو اسحب يمينًا ويسارًا للانتقال بين المقاطع، أو اختر عنوانًا من الفهرس.</p>
+  </main>
+</body>
+</html>
