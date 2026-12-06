@@ -24,6 +24,7 @@ function frame() {
     return Math.min(0, Math.max(size - extent, size / 2 - extent * center));
   }
   const x = offset(w, imageW, section.x), y = offset(h, imageH, section.y);
+  const mark=el('highlight'); if(mark){const b=section.highlight;mark.hidden=!b;if(b){Object.assign(mark.style,{left:(x+b[0]*imageW*scale)+'px',top:(y+b[1]*imageH*scale)+'px',width:(b[2]*imageW*scale)+'px',height:(b[3]*imageH*scale)+'px'});}}
   scan.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
 }
 
@@ -32,6 +33,7 @@ function render(index) {
   current = index;
   const section = issue.sections[index];
   el('sections').value = String(index);
+  el('section-list')?.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-current',String(i===index)));
   el('headline').textContent = section.title;
   el('copy').textContent = section.text;
   el('copy').parentElement.scrollTop = 0;
@@ -71,7 +73,7 @@ async function selectPublication() {
     el('edition').textContent = 'مختارات من العدد الأول · ' + data.date;
     el('source').href = data.source;
     el('source').hidden = false;
-    data.sections.forEach((s,i) => el('sections').add(new Option(s.title,i)));
+    data.sections.forEach((s,i) => {el('sections').add(new Option(s.title,i));const b=document.createElement('button');b.textContent=s.title;b.onclick=()=>jump(i);el('section-list')?.append(b);});
     el('sections').disabled = false;
     render(0);
   } catch {
