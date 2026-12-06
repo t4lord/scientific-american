@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'sciam-shell-v13';
+const CACHE_NAME = 'sciam-shell-v14';
 const APP_SHELL = [
   './',
   './index.html',
