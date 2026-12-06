@@ -1,12 +1,12 @@
 'use strict';
 
-const CACHE_NAME = 'waraq-shell-v2';
+const CACHE_NAME = 'waraq-shell-v3';
 const APP_SHELL = [
   './',
   './index.html',
   './youth.html',
-  './reader.css?v=14',
-  './reader-v2.js?v=14',
+  './reader.css?v=15',
+  './reader-v2.js?v=15',
   './manifest.json',
   './icon.svg',
   './icon-192.png',
@@ -48,6 +48,7 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
 
   event.respondWith(
     fetch(req)

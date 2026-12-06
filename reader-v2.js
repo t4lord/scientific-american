@@ -12,6 +12,9 @@ const numbers = new Intl.NumberFormat('ar');
 
 let issue = null;
 let current = 0;
+let currentPub = 'science';
+let currentIssueNum = 1;
+let adminPin = sessionStorage.getItem('waraq_admin_pin') || '';
 let zoomedIn = false;
 let request = 0;
 let wheelSum = 0;
@@ -124,11 +127,12 @@ function render(index) {
 
   const list = el('section-list');
   if (list) {
-    list.querySelectorAll('button').forEach((b, i) => {
+    const navBtns = list.querySelectorAll('.section-nav');
+    navBtns.forEach((b, i) => {
       if (i === index) b.setAttribute('aria-current', 'true');
       else b.removeAttribute('aria-current');
     });
-    const button = list.children[index];
+    const button = navBtns[index];
     if (button) {
       const l = list.getBoundingClientRect();
       const r = button.getBoundingClientRect();
@@ -161,9 +165,107 @@ function render(index) {
   }
 }
 
-async function loadIssueFile(url, editionText) {
+function isAdmin() {
+  return Boolean(adminPin);
+}
+
+function updateAdminButton() {
+  const btn = el('admin-toggle');
+  if (!btn) return;
+  const active = isAdmin();
+  btn.setAttribute('aria-pressed', String(active));
+  btn.textContent = active ? 'خروج الإدارة' : 'إدارة';
+}
+
+async function deleteSection(index) {
+  if (!issue || !isAdmin()) return;
+  const sec = issue.sections[index];
+  if (!sec || !sec.id) {
+    alert('تعذّر الحذف: هذا المقال محمّل من نسخة ثابتة دون قاعدة بيانات.');
+    return;
+  }
+  if (!confirm(`هل تريد حذف المقال "${sec.title}" وعنوانه نهائياً من القائمة وقاعدة البيانات؟`)) {
+    return;
+  }
+  try {
+    const res = await fetch('/api/delete-section', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Pin': adminPin
+      },
+      body: JSON.stringify({ id: sec.id, pub: currentPub, issue: currentIssueNum })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      adminPin = '';
+      sessionStorage.removeItem('waraq_admin_pin');
+      updateAdminButton();
+      buildSectionList();
+      alert('انتهت صلاحية رمز الإدارة أو أنه غير صحيح.');
+      return;
+    }
+    if (!res.ok || !data.ok) throw Error(data.error || 'Delete failed');
+
+    issue.sections.splice(index, 1);
+    buildSectionList();
+    if (issue.sections.length === 0) {
+      current = 0;
+      el('headline').textContent = 'لا توجد مقالات في هذا العدد';
+      el('copy').textContent = '';
+      el('position').textContent = '';
+      if (mark) mark.hidden = true;
+      el('prev').disabled = true;
+      el('next').disabled = true;
+      progress.style.width = '0%';
+    } else {
+      render(Math.min(index, issue.sections.length - 1));
+    }
+  } catch {
+    alert('تعذّر حذف المقال من قاعدة البيانات. حاول مجدداً.');
+  }
+}
+
+function buildSectionList() {
+  const listEl = el('section-list');
+  if (!listEl || !issue) return;
+  listEl.replaceChildren();
+  const admin = isAdmin();
+  issue.sections.forEach((s, i) => {
+    const row = document.createElement('div');
+    row.className = 'section-item';
+
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'section-nav';
+    b.textContent = (s.page ? '[ص ' + numbers.format(s.page) + '] ' : '') + s.title;
+    if (i === current) b.setAttribute('aria-current', 'true');
+    b.onclick = () => jump(i);
+    row.append(b);
+
+    if (admin && s.id) {
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'section-del';
+      del.textContent = '✕';
+      del.title = 'حذف المقال نهائياً';
+      del.setAttribute('aria-label', 'حذف ' + s.title);
+      del.onclick = e => {
+        e.stopPropagation();
+        deleteSection(i);
+      };
+      row.append(del);
+    }
+
+    listEl.append(row);
+  });
+}
+
+async function loadIssueFile(url, editionText, pub = 'science', issueNum = 1) {
   const token = ++request;
   issue = null;
+  currentPub = pub;
+  currentIssueNum = issueNum;
   zoomedIn = false;
   wheelSum = 0;
   consumed = false;
@@ -179,20 +281,24 @@ async function loadIssueFile(url, editionText) {
   el('scanStatus').textContent = 'تحميل العدد…';
 
   try {
-    const response = await fetch(url);
+    let response = await fetch(
+      '/api/issue?pub=' + encodeURIComponent(pub) + '&issue=' + encodeURIComponent(issueNum)
+    ).catch(() => null);
+    if (!response || !response.ok) {
+      response = await fetch(url);
+    }
     if (!response.ok) throw Error();
     const data = await response.json();
     if (token !== request) return;
     issue = data;
     el('edition').textContent = editionText || ('مختارات من العدد الأول · ' + data.date);
-    data.sections.forEach((s, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = (s.page ? '[ص ' + numbers.format(s.page) + '] ' : '') + s.title;
-      b.onclick = () => jump(i);
-      el('section-list')?.append(b);
-    });
-    render(0);
+    buildSectionList();
+    if (data.sections.length > 0) {
+      render(0);
+    } else {
+      el('headline').textContent = 'لا توجد مقالات في هذا العدد';
+      el('scanStatus').textContent = '';
+    }
   } catch {
     if (token === request) {
       el('scanStatus').textContent = 'تعذّر تحميل العدد. أعد تحميل الصفحة للمحاولة مجددًا.';
@@ -230,7 +336,9 @@ async function selectPublication() {
         history.replaceState(null, '', u);
         loadIssueFile(
           item.file,
-          'المجلد الأول · العدد ' + numbers.format(item.issue) + ' · ' + item.date
+          'المجلد الأول · العدد ' + numbers.format(item.issue) + ' · ' + item.date,
+          'youth',
+          item.issue
         );
       };
       issueSelect.onchange = e => openByNum(e.target.value);
@@ -243,7 +351,7 @@ async function selectPublication() {
   }
 
   const id = mainEl.dataset.publication || 'science';
-  loadIssueFile('archive/' + id + '.json');
+  loadIssueFile('archive/' + id + '.json', undefined, id, 1);
 }
 
 scan.onload = () => {
@@ -299,6 +407,39 @@ el('zoom').onclick = () => {
   zoomedIn = !zoomedIn;
   render(current);
 };
+
+if (el('admin-toggle')) {
+  updateAdminButton();
+  el('admin-toggle').onclick = async () => {
+    if (isAdmin()) {
+      adminPin = '';
+      sessionStorage.removeItem('waraq_admin_pin');
+      updateAdminButton();
+      buildSectionList();
+      return;
+    }
+    const pin = prompt('أدخل رمز الإدارة لتفعيل حذف المقالات:');
+    if (!pin) return;
+    try {
+      const res = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        alert('رمز الإدارة غير صحيح.');
+        return;
+      }
+      adminPin = pin;
+      sessionStorage.setItem('waraq_admin_pin', pin);
+      updateAdminButton();
+      buildSectionList();
+    } catch {
+      alert('تعذّر التحقق من رمز الإدارة. تأكد من الاتصال بالخادم.');
+    }
+  };
+}
 
 viewport.addEventListener(
   'wheel',

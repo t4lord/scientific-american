@@ -191,6 +191,23 @@ h2 {
   font-weight: 600;
 }
 
+.tool-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.admin-btn {
+  font-size: 0.8rem !important;
+  padding: 5px 8px !important;
+}
+
+.admin-btn[aria-pressed="true"] {
+  background: #8b1e1e !important;
+  border-color: #8b1e1e !important;
+  color: #fff !important;
+}
+
 .sidebar-tools button {
   background: #fff;
   border-color: #7d9690;
@@ -219,17 +236,43 @@ h2 {
   padding-left: 2px;
 }
 
-#section-list button {
+.section-item {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.section-item .section-nav {
+  flex: 1;
+  min-width: 0;
   text-align: right;
   background: #fff;
   font-size: 0.88rem;
   padding: 6px 10px;
 }
 
-#section-list button[aria-current="true"] {
+.section-item .section-nav[aria-current="true"] {
   background: var(--ink);
   color: white;
   border-color: var(--ink);
+}
+
+.section-item .section-del {
+  flex-shrink: 0;
+  width: 30px;
+  padding: 0;
+  background: #fff5f5;
+  color: #9b1c1c;
+  border-color: #e5b8b8;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.section-item .section-del:hover {
+  background: #b91c1c;
+  color: #fff;
+  border-color: #b91c1c;
 }
 
 article {
