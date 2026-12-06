@@ -5,7 +5,13 @@
 /archive/*.webp
   Cache-Control: public, max-age=31536000, immutable
 
+/archive/youth/*/*.webp
+  Cache-Control: public, max-age=31536000, immutable
+
 /archive/*.json
+  Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/archive/youth/*.json
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
 
 /*.css

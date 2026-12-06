@@ -1,0 +1,370 @@
+{
+  "volume": 1,
+  "title": "المجلد الأول (١٨٢٧–١٨٢٨)",
+  "issues": [
+    {
+      "issue": 1,
+      "date": "١٦ أبريل ١٨٢٧",
+      "isoDate": "1827-04-16",
+      "identifier": "sim_youths-companion_1827-04-16_1_1",
+      "file": "archive/youth/issue-01.json"
+    },
+    {
+      "issue": 2,
+      "date": "٦ يونيو ١٨٢٧",
+      "isoDate": "1827-06-06",
+      "identifier": "sim_youths-companion_1827-06-06_1_2",
+      "file": "archive/youth/issue-02.json"
+    },
+    {
+      "issue": 3,
+      "date": "١٣ يونيو ١٨٢٧",
+      "isoDate": "1827-06-13",
+      "identifier": "sim_youths-companion_1827-06-13_1_3",
+      "file": "archive/youth/issue-03.json"
+    },
+    {
+      "issue": 4,
+      "date": "٢٠ يونيو ١٨٢٧",
+      "isoDate": "1827-06-20",
+      "identifier": "sim_youths-companion_1827-06-20_1_4",
+      "file": "archive/youth/issue-04.json"
+    },
+    {
+      "issue": 5,
+      "date": "٢٧ يونيو ١٨٢٧",
+      "isoDate": "1827-06-27",
+      "identifier": "sim_youths-companion_1827-06-27_1_5",
+      "file": "archive/youth/issue-05.json"
+    },
+    {
+      "issue": 6,
+      "date": "٤ يوليو ١٨٢٧",
+      "isoDate": "1827-07-04",
+      "identifier": "sim_youths-companion_1827-07-04_1_6",
+      "file": "archive/youth/issue-06.json"
+    },
+    {
+      "issue": 7,
+      "date": "١٣ يوليو ١٨٢٧",
+      "isoDate": "1827-07-13",
+      "identifier": "sim_youths-companion_1827-07-13_1_7",
+      "file": "archive/youth/issue-07.json"
+    },
+    {
+      "issue": 8,
+      "date": "٢٠ يوليو ١٨٢٧",
+      "isoDate": "1827-07-20",
+      "identifier": "sim_youths-companion_1827-07-20_1_8",
+      "file": "archive/youth/issue-08.json"
+    },
+    {
+      "issue": 9,
+      "date": "٢٧ يوليو ١٨٢٧",
+      "isoDate": "1827-07-27",
+      "identifier": "sim_youths-companion_1827-07-27_1_9",
+      "file": "archive/youth/issue-09.json"
+    },
+    {
+      "issue": 10,
+      "date": "٣ أغسطس ١٨٢٧",
+      "isoDate": "1827-08-03",
+      "identifier": "sim_youths-companion_1827-08-03_1_10",
+      "file": "archive/youth/issue-10.json"
+    },
+    {
+      "issue": 11,
+      "date": "١٠ أغسطس ١٨٢٧",
+      "isoDate": "1827-08-10",
+      "identifier": "sim_youths-companion_1827-08-10_1_11",
+      "file": "archive/youth/issue-11.json"
+    },
+    {
+      "issue": 12,
+      "date": "١٧ أغسطس ١٨٢٧",
+      "isoDate": "1827-08-17",
+      "identifier": "sim_youths-companion_1827-08-17_1_12",
+      "file": "archive/youth/issue-12.json"
+    },
+    {
+      "issue": 13,
+      "date": "٢٤ أغسطس ١٨٢٧",
+      "isoDate": "1827-08-24",
+      "identifier": "sim_youths-companion_1827-08-24_1_13",
+      "file": "archive/youth/issue-13.json"
+    },
+    {
+      "issue": 14,
+      "date": "٣١ أغسطس ١٨٢٧",
+      "isoDate": "1827-08-31",
+      "identifier": "sim_youths-companion_1827-08-31_1_14",
+      "file": "archive/youth/issue-14.json"
+    },
+    {
+      "issue": 15,
+      "date": "٧ سبتمبر ١٨٢٧",
+      "isoDate": "1827-09-07",
+      "identifier": "sim_youths-companion_1827-09-07_1_15",
+      "file": "archive/youth/issue-15.json"
+    },
+    {
+      "issue": 16,
+      "date": "١٤ سبتمبر ١٨٢٧",
+      "isoDate": "1827-09-14",
+      "identifier": "sim_youths-companion_1827-09-14_1_16",
+      "file": "archive/youth/issue-16.json"
+    },
+    {
+      "issue": 17,
+      "date": "٢١ سبتمبر ١٨٢٧",
+      "isoDate": "1827-09-21",
+      "identifier": "sim_youths-companion_1827-09-21_1_17",
+      "file": "archive/youth/issue-17.json"
+    },
+    {
+      "issue": 18,
+      "date": "٢٨ سبتمبر ١٨٢٧",
+      "isoDate": "1827-09-28",
+      "identifier": "sim_youths-companion_1827-09-28_1_18",
+      "file": "archive/youth/issue-18.json"
+    },
+    {
+      "issue": 19,
+      "date": "٥ أكتوبر ١٨٢٧",
+      "isoDate": "1827-10-05",
+      "identifier": "sim_youths-companion_1827-10-05_1_19",
+      "file": "archive/youth/issue-19.json"
+    },
+    {
+      "issue": 20,
+      "date": "١٢ أكتوبر ١٨٢٧",
+      "isoDate": "1827-10-12",
+      "identifier": "sim_youths-companion_1827-10-12_1_20",
+      "file": "archive/youth/issue-20.json"
+    },
+    {
+      "issue": 21,
+      "date": "١٩ أكتوبر ١٨٢٧",
+      "isoDate": "1827-10-19",
+      "identifier": "sim_youths-companion_1827-10-19_1_21",
+      "file": "archive/youth/issue-21.json"
+    },
+    {
+      "issue": 22,
+      "date": "٢٦ أكتوبر ١٨٢٧",
+      "isoDate": "1827-10-26",
+      "identifier": "sim_youths-companion_1827-10-26_1_22",
+      "file": "archive/youth/issue-22.json"
+    },
+    {
+      "issue": 23,
+      "date": "٢ نوفمبر ١٨٢٧",
+      "isoDate": "1827-11-02",
+      "identifier": "sim_youths-companion_1827-11-02_1_23",
+      "file": "archive/youth/issue-23.json"
+    },
+    {
+      "issue": 24,
+      "date": "٩ نوفمبر ١٨٢٧",
+      "isoDate": "1827-11-09",
+      "identifier": "sim_youths-companion_1827-11-09_1_24",
+      "file": "archive/youth/issue-24.json"
+    },
+    {
+      "issue": 25,
+      "date": "١٦ نوفمبر ١٨٢٧",
+      "isoDate": "1827-11-16",
+      "identifier": "sim_youths-companion_1827-11-16_1_25",
+      "file": "archive/youth/issue-25.json"
+    },
+    {
+      "issue": 26,
+      "date": "٢٣ نوفمبر ١٨٢٧",
+      "isoDate": "1827-11-23",
+      "identifier": "sim_youths-companion_1827-11-23_1_26",
+      "file": "archive/youth/issue-26.json"
+    },
+    {
+      "issue": 27,
+      "date": "٣٠ نوفمبر ١٨٢٧",
+      "isoDate": "1827-11-30",
+      "identifier": "sim_youths-companion_1827-11-30_1_27",
+      "file": "archive/youth/issue-27.json"
+    },
+    {
+      "issue": 28,
+      "date": "٧ ديسمبر ١٨٢٧",
+      "isoDate": "1827-12-07",
+      "identifier": "sim_youths-companion_1827-12-07_1_28",
+      "file": "archive/youth/issue-28.json"
+    },
+    {
+      "issue": 29,
+      "date": "١٤ ديسمبر ١٨٢٧",
+      "isoDate": "1827-12-14",
+      "identifier": "sim_youths-companion_1827-12-14_1_29",
+      "file": "archive/youth/issue-29.json"
+    },
+    {
+      "issue": 30,
+      "date": "٢١ ديسمبر ١٨٢٧",
+      "isoDate": "1827-12-21",
+      "identifier": "sim_youths-companion_1827-12-21_1_30",
+      "file": "archive/youth/issue-30.json"
+    },
+    {
+      "issue": 31,
+      "date": "٢٨ ديسمبر ١٨٢٧",
+      "isoDate": "1827-12-28",
+      "identifier": "sim_youths-companion_1827-12-28_1_31",
+      "file": "archive/youth/issue-31.json"
+    },
+    {
+      "issue": 32,
+      "date": "٤ يناير ١٨٢٨",
+      "isoDate": "1828-01-04",
+      "identifier": "sim_youths-companion_1828-01-04_1_32",
+      "file": "archive/youth/issue-32.json"
+    },
+    {
+      "issue": 33,
+      "date": "١١ يناير ١٨٢٨",
+      "isoDate": "1828-01-11",
+      "identifier": "sim_youths-companion_1828-01-11_1_33",
+      "file": "archive/youth/issue-33.json"
+    },
+    {
+      "issue": 34,
+      "date": "١٨ يناير ١٨٢٨",
+      "isoDate": "1828-01-18",
+      "identifier": "sim_youths-companion_1828-01-18_1_34",
+      "file": "archive/youth/issue-34.json"
+    },
+    {
+      "issue": 35,
+      "date": "٢٥ يناير ١٨٢٨",
+      "isoDate": "1828-01-25",
+      "identifier": "sim_youths-companion_1828-01-25_1_35",
+      "file": "archive/youth/issue-35.json"
+    },
+    {
+      "issue": 36,
+      "date": "٣١ يناير ١٨٢٨",
+      "isoDate": "1828-01-31",
+      "identifier": "sim_youths-companion_1828-01-31_1_36",
+      "file": "archive/youth/issue-36.json"
+    },
+    {
+      "issue": 37,
+      "date": "٨ فبراير ١٨٢٨",
+      "isoDate": "1828-02-08",
+      "identifier": "sim_youths-companion_1828-02-08_1_37",
+      "file": "archive/youth/issue-37.json"
+    },
+    {
+      "issue": 38,
+      "date": "١٥ فبراير ١٨٢٨",
+      "isoDate": "1828-02-15",
+      "identifier": "sim_youths-companion_1828-02-15_1_38",
+      "file": "archive/youth/issue-38.json"
+    },
+    {
+      "issue": 39,
+      "date": "٢٢ فبراير ١٨٢٨",
+      "isoDate": "1828-02-22",
+      "identifier": "sim_youths-companion_1828-02-22_1_39",
+      "file": "archive/youth/issue-39.json"
+    },
+    {
+      "issue": 40,
+      "date": "٢٩ فبراير ١٨٢٨",
+      "isoDate": "1828-02-29",
+      "identifier": "sim_youths-companion_1828-02-29_1_40",
+      "file": "archive/youth/issue-40.json"
+    },
+    {
+      "issue": 41,
+      "date": "٧ مارس ١٨٢٨",
+      "isoDate": "1828-03-07",
+      "identifier": "sim_youths-companion_1828-03-07_1_41",
+      "file": "archive/youth/issue-41.json"
+    },
+    {
+      "issue": 42,
+      "date": "١٤ مارس ١٨٢٨",
+      "isoDate": "1828-03-14",
+      "identifier": "sim_youths-companion_1828-03-14_1_42",
+      "file": "archive/youth/issue-42.json"
+    },
+    {
+      "issue": 43,
+      "date": "٢١ مارس ١٨٢٨",
+      "isoDate": "1828-03-21",
+      "identifier": "sim_youths-companion_1828-03-21_1_43",
+      "file": "archive/youth/issue-43.json"
+    },
+    {
+      "issue": 44,
+      "date": "٢٨ مارس ١٨٢٨",
+      "isoDate": "1828-03-28",
+      "identifier": "sim_youths-companion_1828-03-28_1_44",
+      "file": "archive/youth/issue-44.json"
+    },
+    {
+      "issue": 45,
+      "date": "٤ أبريل ١٨٢٨",
+      "isoDate": "1828-04-04",
+      "identifier": "sim_youths-companion_1828-04-04_1_45",
+      "file": "archive/youth/issue-45.json"
+    },
+    {
+      "issue": 46,
+      "date": "١١ أبريل ١٨٢٨",
+      "isoDate": "1828-04-11",
+      "identifier": "sim_youths-companion_1828-04-11_1_46",
+      "file": "archive/youth/issue-46.json"
+    },
+    {
+      "issue": 47,
+      "date": "١٨ أبريل ١٨٢٨",
+      "isoDate": "1828-04-18",
+      "identifier": "sim_youths-companion_1828-04-18_1_47",
+      "file": "archive/youth/issue-47.json"
+    },
+    {
+      "issue": 48,
+      "date": "٢٥ أبريل ١٨٢٨",
+      "isoDate": "1828-04-25",
+      "identifier": "sim_youths-companion_1828-04-25_1_48",
+      "file": "archive/youth/issue-48.json"
+    },
+    {
+      "issue": 49,
+      "date": "٢ مايو ١٨٢٨",
+      "isoDate": "1828-05-02",
+      "identifier": "sim_youths-companion_1828-05-02_1_49",
+      "file": "archive/youth/issue-49.json"
+    },
+    {
+      "issue": 50,
+      "date": "٩ مايو ١٨٢٨",
+      "isoDate": "1828-05-09",
+      "identifier": "sim_youths-companion_1828-05-09_1_50",
+      "file": "archive/youth/issue-50.json"
+    },
+    {
+      "issue": 51,
+      "date": "١٦ مايو ١٨٢٨",
+      "isoDate": "1828-05-16",
+      "identifier": "sim_youths-companion_1828-05-16_1_51",
+      "file": "archive/youth/issue-51.json"
+    },
+    {
+      "issue": 52,
+      "date": "٢٣ مايو ١٨٢٨",
+      "isoDate": "1828-05-23",
+      "identifier": "sim_youths-companion_1828-05-23_1_52",
+      "file": "archive/youth/issue-52.json"
+    }
+  ]
+}

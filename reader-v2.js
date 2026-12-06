@@ -141,8 +141,9 @@ function render(index) {
   el('headline').textContent = section.title;
   el('copy').textContent = section.text;
   el('copy').parentElement.scrollTop = 0;
+  const pageInfo = section.page ? ' · ص ' + numbers.format(section.page) : '';
   el('position').textContent =
-    'المقطع ' + numbers.format(index + 1) + ' من ' + numbers.format(issue.sections.length);
+    'المقطع ' + numbers.format(index + 1) + ' من ' + numbers.format(issue.sections.length) + pageInfo;
   el('prev').disabled = index === 0;
   el('next').disabled = index === issue.sections.length - 1;
   updateZoomButton(section);
@@ -160,8 +161,7 @@ function render(index) {
   }
 }
 
-async function selectPublication() {
-  const id = document.querySelector('main').dataset.publication || 'science';
+async function loadIssueFile(url, editionText) {
   const token = ++request;
   issue = null;
   zoomedIn = false;
@@ -179,16 +179,16 @@ async function selectPublication() {
   el('scanStatus').textContent = 'تحميل العدد…';
 
   try {
-    const response = await fetch('archive/' + id + '.json');
+    const response = await fetch(url);
     if (!response.ok) throw Error();
     const data = await response.json();
     if (token !== request) return;
     issue = data;
-    el('edition').textContent = 'مختارات من العدد الأول · ' + data.date;
+    el('edition').textContent = editionText || ('مختارات من العدد الأول · ' + data.date);
     data.sections.forEach((s, i) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = s.title;
+      b.textContent = (s.page ? '[ص ' + numbers.format(s.page) + '] ' : '') + s.title;
       b.onclick = () => jump(i);
       el('section-list')?.append(b);
     });
@@ -198,6 +198,52 @@ async function selectPublication() {
       el('scanStatus').textContent = 'تعذّر تحميل العدد. أعد تحميل الصفحة للمحاولة مجددًا.';
     }
   }
+}
+
+async function selectPublication() {
+  const mainEl = document.querySelector('main');
+  const indexUrl = mainEl.dataset.index;
+  const issueSelect = el('issue-select');
+
+  if (indexUrl && issueSelect) {
+    try {
+      const res = await fetch(indexUrl);
+      if (!res.ok) throw Error();
+      const idx = await res.json();
+      const list = idx.issues || [];
+      issueSelect.replaceChildren();
+      for (const item of list) {
+        issueSelect.add(
+          new Option('العدد ' + numbers.format(item.issue) + ' · ' + item.date, String(item.issue))
+        );
+      }
+      issueSelect.hidden = false;
+      const params = new URLSearchParams(location.search);
+      const requested = Number(params.get('issue')) || 1;
+      const initial = list.find(x => x.issue === requested) || list[0];
+      const openByNum = num => {
+        const item = list.find(x => x.issue === Number(num)) || list[0];
+        if (!item) return;
+        issueSelect.value = String(item.issue);
+        const u = new URL(location.href);
+        u.searchParams.set('issue', String(item.issue));
+        history.replaceState(null, '', u);
+        loadIssueFile(
+          item.file,
+          'المجلد الأول · العدد ' + numbers.format(item.issue) + ' · ' + item.date
+        );
+      };
+      issueSelect.onchange = e => openByNum(e.target.value);
+      openByNum(initial.issue);
+      return;
+    } catch {
+      el('scanStatus').textContent = 'تعذّر تحميل فهرس الأعداد. أعد تحميل الصفحة للمحاولة مجددًا.';
+      return;
+    }
+  }
+
+  const id = mainEl.dataset.publication || 'science';
+  loadIssueFile('archive/' + id + '.json');
 }
 
 scan.onload = () => {

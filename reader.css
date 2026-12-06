@@ -118,6 +118,31 @@ body {
   background: rgba(255, 255, 255, 0.06);
 }
 
+.pub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+#issue-select {
+  font: inherit;
+  font-size: 0.82rem;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffe4a9;
+  border: 1px solid #45605d;
+  border-radius: 4px;
+  padding: 4px 8px;
+  max-width: 195px;
+  cursor: pointer;
+}
+
+#issue-select option {
+  background: #132b2a;
+  color: white;
+}
+
 .pub-meta h1,
 .pub-meta p,
 h2,

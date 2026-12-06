@@ -1,20 +1,19 @@
 'use strict';
 
-const CACHE_NAME = 'waraq-shell-v1';
+const CACHE_NAME = 'waraq-shell-v2';
 const APP_SHELL = [
   './',
   './index.html',
   './youth.html',
-  './reader.css?v=13',
-  './reader-v2.js?v=13',
+  './reader.css?v=14',
+  './reader-v2.js?v=14',
   './manifest.json',
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
   './archive/science.json',
   './archive/science.webp',
-  './archive/youth.json',
-  './archive/youth.webp'
+  './archive/youth/index.json'
 ];
 
 self.addEventListener('install', event => {

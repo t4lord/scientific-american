@@ -4,15 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#132b2a">
-  <title>وَرَق | رفيق الشباب</title>
+  <title>وَرَق | رفيق الناشئة</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="reader.css?v=13">
-  <script defer src="reader-v2.js?v=13"></script>
+  <link rel="stylesheet" href="reader.css?v=14">
+  <script defer src="reader-v2.js?v=14"></script>
 </head>
 <body>
-  <main class="reader" id="science" data-publication="youth">
+  <main class="reader" id="science" data-publication="youth" data-index="archive/youth/index.json">
     <div class="canvas">
       <div id="viewport" tabindex="0" role="region" aria-label="صورة الجريدة، استخدم عجلة الفأرة أو الأسهم أو السحب للتنقل">
         <img id="scan" alt="" draggable="false"><div id="highlight" hidden></div><div id="scanStatus" role="status"></div>
@@ -25,7 +25,10 @@
           <a aria-current="page" href="youth.html">Youth's Companion</a>
         </nav>
         <div class="pub-meta">
-          <h1 id="publication">رفيق الشباب</h1>
+          <div class="pub-row">
+            <h1 id="publication">رفيق الناشئة</h1>
+            <select id="issue-select" aria-label="فهرس أعداد المجلد الأول" hidden></select>
+          </div>
           <p id="edition"></p>
         </div>
       </header>
