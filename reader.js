@@ -17,7 +17,7 @@ function frame() {
   const section = issue.sections[current];
   const w = viewport.clientWidth, h = viewport.clientHeight;
   const imageW = scan.naturalWidth, imageH = scan.naturalHeight;
-  const scale = overview ? Math.min(w / imageW, h / imageH) : w / (imageW * section.width);
+  const scale = (overview || section.width === 1) ? Math.min(w / imageW, h / imageH) : w / (imageW * section.width);
   function offset(size, imageSize, center) {
     const extent = imageSize * scale;
     if (extent <= size) return (size - extent) / 2;
@@ -52,7 +52,7 @@ function render(index) {
 }
 
 async function selectPublication() {
-  const id = 'science';
+  const id = document.querySelector('main').dataset.publication || 'science';
   const token = ++request;
   issue = null;
   overview = false;
