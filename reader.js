@@ -50,7 +50,7 @@ function render(index) {
 }
 
 async function selectPublication() {
-  const id = 'guardian';
+  const id = 'science';
   const token = ++request;
   issue = null;
   overview = false;
