@@ -1,21 +1,22 @@
 'use strict';
 
-const CACHE_NAME = 'sciam-shell-v6';
+const CACHE_NAME = 'sciam-shell-v7';
 const APP_SHELL = [
   './',
   './index.html',
   './french.html',
-  './british.html',
-  './reader.css?v=5',
-  './reader-v2.js?v=5',
+  './reader.css?v=6',
+  './reader-v2.js?v=6',
   './manifest.json',
   './icon.svg',
   './icon-192.png',
   './icon-512.png',
   './archive/science.json',
   './archive/french.json',
-  './archive/british.json',
-  './archive/science.webp'
+  './archive/science.webp',
+  './archive/french/page1.webp',
+  './archive/french/page2.webp',
+  './archive/french/page3.webp'
 ];
 
 self.addEventListener('install', event => {

@@ -164,11 +164,7 @@ function render(index) {
 async function selectPublication() {
   const id =
     document.querySelector('main').dataset.publication ||
-    (location.pathname.endsWith('/french.html')
-      ? 'french'
-      : location.pathname.endsWith('/british.html')
-        ? 'british'
-        : 'science');
+    (location.pathname.endsWith('/french.html') ? 'french' : 'science');
   const token = ++request;
   issue = null;
   zoomToggled = false;
