@@ -8,11 +8,18 @@ function json(data, status = 200) {
   });
 }
 
+const ALLOWED_PUBS = new Set([
+  'muqtataf', 'rawda', 'hilal', 'risala', 'thaqafa', 'kateb', 'arabi', 'marifa',
+  'science', 'youth'
+]);
+
 function assetPathFor(pub, issueNum) {
-  if (pub === 'science') return '/archive/science.json';
   if (pub === 'youth') {
     const padded = String(issueNum).padStart(2, '0');
     return `/archive/youth/issue-${padded}.json`;
+  }
+  if (ALLOWED_PUBS.has(pub)) {
+    return `/archive/${pub}.json`;
   }
   return null;
 }
@@ -100,9 +107,9 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === '/api/issue' && request.method === 'GET') {
-      const pub = url.searchParams.get('pub') || 'science';
+      const pub = url.searchParams.get('pub') || 'muqtataf';
       const issueNum = Number(url.searchParams.get('issue') || '1');
-      if (!['science', 'youth'].includes(pub) || !Number.isInteger(issueNum) || issueNum < 1) {
+      if (!ALLOWED_PUBS.has(pub) || !Number.isInteger(issueNum) || issueNum < 1) {
         return json({ error: 'Invalid parameters' }, 400);
       }
 
@@ -131,7 +138,7 @@ export default {
       const body = await request.json().catch(() => ({}));
       const id = Number(body.id);
       const pub = String(body.pub || '');
-      if (!Number.isInteger(id) || id < 1 || !['science', 'youth'].includes(pub)) {
+      if (!Number.isInteger(id) || id < 1 || !ALLOWED_PUBS.has(pub)) {
         return json({ ok: false, error: 'بيانات غير صالحة' }, 400);
       }
       const res = await env.DB.prepare('DELETE FROM sections WHERE id = ? AND pub = ?')
@@ -149,7 +156,7 @@ export default {
       const pub = String(body.pub || '');
       const text = typeof body.text === 'string' ? body.text : null;
       const title = typeof body.title === 'string' ? body.title.trim() : null;
-      if (!Number.isInteger(id) || id < 1 || !['science', 'youth'].includes(pub) || text === null) {
+      if (!Number.isInteger(id) || id < 1 || !ALLOWED_PUBS.has(pub) || text === null) {
         return json({ ok: false, error: 'بيانات غير صالحة' }, 400);
       }
       const res = title
