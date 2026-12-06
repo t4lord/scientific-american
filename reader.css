@@ -1,0 +1,22 @@
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#132b2a;--line:#c8cbc2;--gold:#dfbc70}
+body{margin:0;background:#f8f8f3;color:var(--ink);font:17px/1.7 Arial,sans-serif}
+header{background:var(--ink);color:white;padding:0 max(4vw,16px)}
+.masthead,nav,main{max-width:1540px;margin:auto}
+.masthead{display:flex;align-items:baseline;gap:1.1rem;padding:12px 0}.masthead strong,h1,h2{font-family:Georgia,"Times New Roman",serif}
+.masthead strong{font-size:2rem}.masthead span{color:#d4ded6}
+nav{display:flex;overflow-x:auto;gap:3px;border-top:1px solid #45605d}
+nav a{white-space:nowrap;text-decoration:none;color:inherit;padding:9px 15px;border-bottom:3px solid transparent}
+nav a[aria-current]{border-color:var(--gold);color:#ffe4a9}
+main{padding:0 max(3vw,14px) 20px}.issue-head,.links,.caption,.controls{display:flex;align-items:center;gap:14px;justify-content:space-between}
+.issue-head{padding:18px 0}.issue-head p,h1,h2{margin:0}h1{font-size:clamp(28px,3vw,46px);line-height:1.16}.issue-head p,.hint,label{color:#526661}
+a{color:#215954;text-underline-offset:4px}.links{flex-wrap:wrap;font-size:.9rem}
+.reader{display:grid;grid-template-columns:minmax(0,2.25fr) minmax(260px,1fr);border:1px solid var(--line);background:#fff}
+.canvas{min-width:0;background:#263837;color:white}#viewport{height:clamp(350px,61vh,740px);position:relative;overflow:hidden;background:#283b39;direction:ltr;touch-action:pan-y}
+#scan{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;transition:transform .48s ease;width:auto;height:auto}
+#scanStatus{position:absolute;inset:auto 12px 10px;text-align:center;color:white;background:#1b302f}#scanStatus:empty{display:none}
+aside{display:flex;flex-direction:column;min-height:0;padding:clamp(15px,2.2vw,40px);gap:8px}article{overflow:auto;max-height:42vh;flex:1}article p{white-space:pre-line;line-height:1.95}h2{font-size:1.6rem;line-height:1.45;margin-top:14px}
+button,select{font:inherit;color:inherit;padding:7px 13px;background:transparent;border:1px solid var(--line);border-radius:4px;cursor:pointer}select{width:100%;background:white}.controls{justify-content:start;margin-top:auto;padding-top:12px}.controls button:last-child{background:var(--ink);color:white}button:disabled{opacity:.42;cursor:default}.caption{padding:7px 14px;font-size:.88rem}.caption button{border-color:#7d9690}.hint{font-size:.9rem}
+:focus-visible{outline:3px solid #cb872d;outline-offset:-3px}[hidden]{display:none!important}
+@media(max-width:760px){.reader{grid-template-columns:1fr}.masthead strong{font-size:1.5rem}.masthead span,.links{font-size:.82rem}nav a{padding:8px 12px}.issue-head{align-items:start;flex-direction:column;gap:8px}#viewport{height:43svh;min-height:210px}aside{padding:14px}article{max-height:none}.caption{padding:5px 10px}}
+@media(prefers-reduced-motion:reduce){#scan{transition:none}}
