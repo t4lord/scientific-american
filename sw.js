@@ -1,12 +1,12 @@
 'use strict';
 
-const CACHE_NAME = 'sciam-shell-v10';
+const CACHE_NAME = 'sciam-shell-v11';
 const APP_SHELL = [
   './',
   './index.html',
   './french.html',
-  './reader.css?v=9',
-  './reader-v2.js?v=9',
+  './reader.css?v=10',
+  './reader-v2.js?v=10',
   './manifest.json',
   './icon.svg',
   './icon-192.png',
