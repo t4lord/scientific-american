@@ -26,15 +26,13 @@ const mini = document.createElement('div');
 mini.id = 'minimap';
 mini.hidden = true;
 mini.setAttribute('aria-hidden', 'true');
-mini.innerHTML = '<img alt="" draggable="false" referrerpolicy="no-referrer"><div class="view"></div><div class="dot"></div>';
+mini.innerHTML = '<img alt="" draggable="false"><div class="view"></div><div class="dot"></div>';
 const miniImg = mini.querySelector('img');
 const miniView = mini.querySelector('.view');
 const miniDot = mini.querySelector('.dot');
 const progress = document.createElement('div');
 progress.id = 'progress';
 viewport.append(mini, progress);
-
-scan.referrerPolicy = 'no-referrer';
 
 function pulse() {
   if (!mark || mark.hidden) return;
@@ -176,7 +174,6 @@ async function selectPublication() {
   zoomToggled = false;
   wheelSum = 0;
   consumed = false;
-  el('source').hidden = true;
   scan.hidden = true;
   scan.removeAttribute('src');
 
@@ -195,8 +192,6 @@ async function selectPublication() {
     if (token !== request) return;
     issue = data;
     el('edition').textContent = 'مختارات من العدد الأول · ' + data.date;
-    el('source').href = data.source;
-    el('source').hidden = false;
     data.sections.forEach((s, i) => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -247,7 +242,7 @@ mini.onclick = event => {
 };
 
 scan.onerror = () => {
-  if (issue) el('scanStatus').textContent = 'تعذّر عرض الصورة. يمكنك فتح المصدر الأصلي.';
+  if (issue) el('scanStatus').textContent = 'تعذّر عرض الصورة. أعد تحميل الصفحة للمحاولة مجددًا.';
 };
 
 function jump(index) {
