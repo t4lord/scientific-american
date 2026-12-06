@@ -206,6 +206,12 @@ scan.onload = () => {
   if (!issue) return;
   const expected = issue.sections[current]?.image;
   if (expected && scan.getAttribute('src') !== expected) return;
+  if (scan.naturalWidth && scan.naturalHeight) {
+    document.documentElement.style.setProperty(
+      '--page-ratio',
+      String(scan.naturalWidth / scan.naturalHeight)
+    );
+  }
   if (miniImg.getAttribute('src') !== scan.src) miniImg.src = scan.src;
   mini.style.width = (scan.naturalWidth > scan.naturalHeight ? 120 : 68) + 'px';
   frame();

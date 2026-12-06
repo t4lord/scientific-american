@@ -24,7 +24,7 @@ body {
 
 .reader {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 420px);
+  grid-template-columns: min(calc(100dvh * var(--page-ratio, 0.7335)), calc(100vw - 320px)) minmax(320px, 1fr);
   height: 100dvh;
   width: 100%;
   direction: ltr;
