@@ -12,7 +12,7 @@ const numbers = new Intl.NumberFormat('ar');
 
 let issue = null;
 let current = 0;
-let zoomToggled = false;
+let zoomedIn = false;
 let request = 0;
 let wheelSum = 0;
 let lastWheel = 0;
@@ -49,13 +49,11 @@ function frame() {
   const imageW = scan.naturalWidth;
   const imageH = scan.naturalHeight;
   const fitScale = Math.min(w / imageW, h / imageH);
-
-  let scale;
-  if (section.width === 1) {
-    scale = zoomToggled ? Math.max(w / imageW, fitScale * 1.65) : fitScale;
-  } else {
-    scale = zoomToggled ? fitScale : w / (imageW * section.width);
-  }
+  const scale = zoomedIn
+    ? section.width === 1
+      ? Math.max(w / imageW, fitScale * 1.65)
+      : w / (imageW * section.width)
+    : fitScale;
 
   function offset(size, imageSize, center, anchor) {
     const extent = imageSize * scale;
@@ -96,6 +94,7 @@ function frame() {
     height: Math.min(1, h / extentH) * 100 + '%'
   });
 
+  mini.hidden = !zoomedIn;
   miniDot.hidden = !box;
   if (box) {
     Object.assign(miniDot.style, {
@@ -110,12 +109,12 @@ function frame() {
 function updateZoomButton(section) {
   const zoomBtn = el('zoom');
   zoomBtn.disabled = false;
-  if (section.width === 1) {
-    zoomBtn.textContent = zoomToggled ? 'عرض الصفحة كاملة' : 'تكبير الصفحة';
-  } else {
-    zoomBtn.textContent = zoomToggled ? 'تكبير موضع النص' : 'عرض الصفحة كاملة';
-  }
-  zoomBtn.setAttribute('aria-pressed', String(zoomToggled));
+  zoomBtn.textContent = zoomedIn
+    ? 'عرض الصفحة كاملة'
+    : section.width === 1
+      ? 'تكبير الصفحة'
+      : 'تكبير موضع النص';
+  zoomBtn.setAttribute('aria-pressed', String(zoomedIn));
 }
 
 function render(index) {
@@ -167,7 +166,7 @@ async function selectPublication() {
     (location.pathname.endsWith('/french.html') ? 'french' : 'science');
   const token = ++request;
   issue = null;
-  zoomToggled = false;
+  zoomedIn = false;
   wheelSum = 0;
   consumed = false;
   scan.hidden = true;
@@ -209,7 +208,6 @@ scan.onload = () => {
   if (expected && scan.getAttribute('src') !== expected) return;
   if (miniImg.getAttribute('src') !== scan.src) miniImg.src = scan.src;
   mini.style.width = (scan.naturalWidth > scan.naturalHeight ? 120 : 68) + 'px';
-  mini.hidden = false;
   frame();
   scan.hidden = false;
   el('scanStatus').textContent = '';
@@ -242,14 +240,13 @@ scan.onerror = () => {
 };
 
 function jump(index) {
-  zoomToggled = false;
   render(index);
 }
 
 el('prev').onclick = () => jump(current - 1);
 el('next').onclick = () => jump(current + 1);
 el('zoom').onclick = () => {
-  zoomToggled = !zoomToggled;
+  zoomedIn = !zoomedIn;
   render(current);
 };
 
