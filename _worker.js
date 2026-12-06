@@ -140,6 +140,28 @@ export default {
       return json({ ok: true, deletedId: id, changes: res.meta?.changes ?? 0 });
     }
 
+    if (url.pathname === '/api/update-section' && request.method === 'POST') {
+      if (!isAuthorized(request, env)) {
+        return json({ ok: false, error: 'غير مصرح' }, 401);
+      }
+      const body = await request.json().catch(() => ({}));
+      const id = Number(body.id);
+      const pub = String(body.pub || '');
+      const text = typeof body.text === 'string' ? body.text : null;
+      const title = typeof body.title === 'string' ? body.title.trim() : null;
+      if (!Number.isInteger(id) || id < 1 || !['science', 'youth'].includes(pub) || text === null) {
+        return json({ ok: false, error: 'بيانات غير صالحة' }, 400);
+      }
+      const res = title
+        ? await env.DB.prepare('UPDATE sections SET title = ?, text = ? WHERE id = ? AND pub = ?')
+            .bind(title, text, id, pub)
+            .run()
+        : await env.DB.prepare('UPDATE sections SET text = ? WHERE id = ? AND pub = ?')
+            .bind(text, id, pub)
+            .run();
+      return json({ ok: true, id, changes: res.meta?.changes ?? 0 });
+    }
+
     if (url.pathname === '/api/seed-all' && request.method === 'POST') {
       if (!isAuthorized(request, env)) {
         return json({ ok: false, error: 'غير مصرح' }, 401);

@@ -144,6 +144,9 @@ function render(index) {
   progress.style.width = ((index + 1) / issue.sections.length) * 100 + '%';
   el('headline').textContent = section.title;
   el('copy').textContent = section.text;
+  el('copy').hidden = false;
+  if (el('copy-editor-wrap')) el('copy-editor-wrap').hidden = true;
+  if (el('admin-text-bar')) el('admin-text-bar').hidden = !(isAdmin() && Boolean(section.id));
   el('copy').parentElement.scrollTop = 0;
   const pageInfo = section.page ? ' · ص ' + numbers.format(section.page) : '';
   el('position').textContent =
@@ -175,6 +178,45 @@ function updateAdminButton() {
   const active = isAdmin();
   btn.setAttribute('aria-pressed', String(active));
   btn.textContent = active ? 'خروج الإدارة' : 'إدارة';
+  if (el('admin-text-bar')) {
+    el('admin-text-bar').hidden = !(active && issue && Boolean(issue.sections[current]?.id));
+  }
+  if (!active && el('copy-editor-wrap') && !el('copy-editor-wrap').hidden) {
+    el('copy-editor-wrap').hidden = true;
+    el('copy').hidden = false;
+  }
+}
+
+async function saveSectionText(newText) {
+  if (!issue || !isAdmin()) return false;
+  const sec = issue.sections[current];
+  if (!sec || !sec.id) return false;
+  try {
+    const res = await fetch('/api/update-section', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Pin': adminPin
+      },
+      body: JSON.stringify({ id: sec.id, pub: currentPub, text: newText })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      adminPin = '';
+      sessionStorage.removeItem('waraq_admin_pin');
+      updateAdminButton();
+      buildSectionList();
+      alert('انتهت صلاحية رمز الإدارة أو أنه غير صحيح.');
+      return false;
+    }
+    if (!res.ok || !data.ok) throw Error(data.error || 'Update failed');
+    sec.text = newText;
+    el('copy').textContent = newText;
+    return true;
+  } catch {
+    alert('تعذّر حفظ التعديل في قاعدة البيانات. حاول مجدداً.');
+    return false;
+  }
 }
 
 async function deleteSection(index) {
@@ -407,6 +449,65 @@ el('zoom').onclick = () => {
   zoomedIn = !zoomedIn;
   render(current);
 };
+
+if (el('del-selection')) {
+  el('del-selection').onclick = async () => {
+    const copyEl = el('copy');
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) {
+      alert('ظلّل الجزء الذي تريد مسحه من نص المقال أولاً.');
+      return;
+    }
+    const range = sel.getRangeAt(0);
+    if (!copyEl.contains(range.commonAncestorContainer)) {
+      alert('يرجى تظليل النص داخل المقال نفسه.');
+      return;
+    }
+    const pre = document.createRange();
+    pre.selectNodeContents(copyEl);
+    pre.setEnd(range.startContainer, range.startOffset);
+    const startOffset = pre.toString().length;
+    const selectedText = range.toString();
+    if (!selectedText) return;
+    const fullText = issue.sections[current]?.text || '';
+    const newText = (
+      fullText.slice(0, startOffset) + fullText.slice(startOffset + selectedText.length)
+    )
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+    if (!confirm('هل تريد مسح الجزء المظلّل نهائياً من المقال وقاعدة البيانات؟')) return;
+    sel.removeAllRanges();
+    await saveSectionText(newText);
+  };
+}
+
+if (el('edit-text-btn')) {
+  el('edit-text-btn').onclick = () => {
+    const sec = issue?.sections[current];
+    if (!sec) return;
+    el('copy-editor').value = sec.text;
+    el('copy').hidden = true;
+    el('copy-editor-wrap').hidden = false;
+    el('copy-editor').focus();
+  };
+}
+
+if (el('cancel-text-btn')) {
+  el('cancel-text-btn').onclick = () => {
+    el('copy-editor-wrap').hidden = true;
+    el('copy').hidden = false;
+  };
+}
+
+if (el('save-text-btn')) {
+  el('save-text-btn').onclick = async () => {
+    const ok = await saveSectionText(el('copy-editor').value);
+    if (ok) {
+      el('copy-editor-wrap').hidden = true;
+      el('copy').hidden = false;
+    }
+  };
+}
 
 if (el('admin-toggle')) {
   updateAdminButton();

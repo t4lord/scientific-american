@@ -291,6 +291,65 @@ article p {
   margin: 8px 0 0;
 }
 
+.admin-text-bar {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.admin-text-bar[hidden],
+.copy-editor-wrap[hidden] {
+  display: none;
+}
+
+.admin-text-bar button,
+.editor-actions button {
+  font-size: 0.78rem;
+  padding: 4px 10px;
+}
+
+#del-selection {
+  background: #fff5f5;
+  color: #9b1c1c;
+  border-color: #e5b8b8;
+}
+
+#del-selection:hover {
+  background: #b91c1c;
+  color: #fff;
+  border-color: #b91c1c;
+}
+
+.copy-editor-wrap {
+  margin-top: 8px;
+  display: grid;
+  gap: 8px;
+}
+
+#copy-editor {
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  line-height: 1.8;
+  padding: 8px 10px;
+  border: 1px solid #7d9690;
+  border-radius: 6px;
+  resize: vertical;
+}
+
+.editor-actions {
+  display: flex;
+  gap: 6px;
+}
+
+#save-text-btn {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+
 h2 {
   font-size: 1.25rem;
   line-height: 1.4;
