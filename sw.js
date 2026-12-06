@@ -1,12 +1,12 @@
 'use strict';
 
-const CACHE_NAME = 'sciam-shell-v14';
+const CACHE_NAME = 'waraq-shell-v1';
 const APP_SHELL = [
   './',
   './index.html',
   './youth.html',
-  './reader.css?v=12',
-  './reader-v2.js?v=12',
+  './reader.css?v=13',
+  './reader-v2.js?v=13',
   './manifest.json',
   './icon.svg',
   './icon-192.png',
@@ -34,7 +34,11 @@ self.addEventListener('activate', event => {
       caches
         .keys()
         .then(keys =>
-          Promise.all(keys.filter(k => k.startsWith('sciam-') && k !== CACHE_NAME).map(k => caches.delete(k)))
+          Promise.all(
+            keys
+              .filter(k => (k.startsWith('sciam-') || k.startsWith('waraq-')) && k !== CACHE_NAME)
+              .map(k => caches.delete(k))
+          )
         )
     ])
   );
