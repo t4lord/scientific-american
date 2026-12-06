@@ -1,9 +1,4 @@
 'use strict';
-const publications = new Map([
-  ['science', 'العلوم الأمريكية'], ['guardian', 'الغارديان'],
-  ['atlantic', 'ذي أتلانتيك'], ['nature', 'نيتشر'],
-  ['ahram', 'الأهرام'], ['hilal', 'الهلال']
-]);
 const el = id => document.getElementById(id);
 const scan = el('scan');
 const viewport = el('viewport');
@@ -16,13 +11,6 @@ let wheelSum = 0;
 let lastWheel = 0;
 let consumed = false;
 let lastStep = 0;
-
-for (const [id, label] of publications) {
-  const link = document.createElement('a');
-  link.href = '#' + id;
-  link.textContent = label;
-  el('publications').append(link);
-}
 
 function frame() {
   if (!issue || !scan.complete || !scan.naturalWidth) return;
@@ -62,19 +50,12 @@ function render(index) {
 }
 
 async function selectPublication() {
-  const id = publications.has(location.hash.slice(1)) ? location.hash.slice(1) : 'science';
+  const id = 'guardian';
   const token = ++request;
   issue = null;
   overview = false;
   wheelSum = 0;
   consumed = false;
-  for (const link of el('publications').children) {
-    if (link.hash === '#' + id) link.setAttribute('aria-current','page');
-    else link.removeAttribute('aria-current');
-  }
-  el('publication').textContent = publications.get(id);
-  document.title = publications.get(id) + ' | أرشيف الصحافة';
-  el('issues').hidden = id !== 'science';
   el('source').hidden = true;
   scan.hidden = true;
   scan.removeAttribute('src');
@@ -87,7 +68,7 @@ async function selectPublication() {
     const data = await response.json();
     if (token !== request) return;
     issue = data;
-    el('edition').textContent = 'مختارات من العدد الأول · ' + data.date + (id === 'hilal' ? ' · نسخة إعادة الطبع سنة ١٨٩٨' : '');
+    el('edition').textContent = 'مختارات من العدد الأول · ' + data.date;
     el('source').href = data.source;
     el('source').hidden = false;
     data.sections.forEach((s,i) => el('sections').add(new Option(s.title,i)));
@@ -132,5 +113,5 @@ viewport.onkeydown = event => {
   }
 };
 new ResizeObserver(frame).observe(viewport);
-window.addEventListener('hashchange', selectPublication);
+
 selectPublication();
