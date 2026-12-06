@@ -1,0 +1,30 @@
+{
+  "date": "٥ يناير ١٦٦٥",
+  "source": "https://fr.wikisource.org/wiki/Journal_des_savants_du_5_janvier_1665",
+  "sections": [
+    {
+      "title": "غلاف العدد الأول",
+      "text": "مجلة العلماء، الاثنين ٥ يناير ١٦٦٥، بقلم السيد دي هيدوفيل، باريس، بامتياز ملكي.",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/1665_journal_des_scavans_title.jpg?width=1200&page=1",
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1
+    },
+    {
+      "title": "افتتاحية الناشر",
+      "text": "هدف المجلة إطلاع القراء على مستجدات عالم المعرفة: الكتب الأوروبية الجديدة، وسير العلماء الراحلين، وتجارب الفيزياء والكيمياء، والاكتشافات والآلات والمشاهدات الفلكية والتشريح، وأهم القرارات القضائية والجامعية.",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/1665_journal_des_scavans_p1.png?width=1200&page=1",
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1
+    },
+    {
+      "title": "تتمة الافتتاحية",
+      "text": "تسعى المجلة إلى ألا يفوت القراء شيء جدير باهتمام أهل العلم في أوروبا.",
+      "image": "https://commons.wikimedia.org/wiki/Special:FilePath/1665_journal_des_scavans_p2.png?width=1200&page=1",
+      "x": 0.5,
+      "y": 0.5,
+      "width": 1
+    }
+  ]
+}
