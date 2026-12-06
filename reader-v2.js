@@ -161,9 +161,7 @@ function render(index) {
 }
 
 async function selectPublication() {
-  const id =
-    document.querySelector('main').dataset.publication ||
-    (location.pathname.endsWith('/french.html') ? 'french' : 'science');
+  const id = document.querySelector('main').dataset.publication || 'science';
   const token = ++request;
   issue = null;
   zoomedIn = false;
