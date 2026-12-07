@@ -1,0 +1,34 @@
+{
+  "issues": [
+    {
+      "issue": 1,
+      "date": "المجلد 1 · العدد 1 (1953)",
+      "label": "المجلد 1 · العدد 1 (1953)",
+      "file": "archive/qafilah/issue-001.json"
+    },
+    {
+      "issue": 2,
+      "date": "المجلد 1 · العدد 2 (1953)",
+      "label": "المجلد 1 · العدد 2 (1953)",
+      "file": "archive/qafilah/issue-002.json"
+    },
+    {
+      "issue": 3,
+      "date": "المجلد 1 · العدد 3 (1953)",
+      "label": "المجلد 1 · العدد 3 (1953)",
+      "file": "archive/qafilah/issue-003.json"
+    },
+    {
+      "issue": 4,
+      "date": "المجلد 1 · العدد 5 (1955)",
+      "label": "المجلد 1 · العدد 5 (1955)",
+      "file": "archive/qafilah/issue-004.json"
+    },
+    {
+      "issue": 5,
+      "date": "المجلد 1 · العدد 6 (1954)",
+      "label": "المجلد 1 · العدد 6 (1954)",
+      "file": "archive/qafilah/issue-005.json"
+    }
+  ]
+}

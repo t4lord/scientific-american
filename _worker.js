@@ -13,9 +13,9 @@ const ALLOWED_PUBS = new Set([
 ]);
 
 function assetPathFor(pub, issueNum) {
-  if (pub === 'youth') {
-    const padded = String(issueNum).padStart(2, '0');
-    return `/archive/youth/issue-${padded}.json`;
+  if (pub === 'qafilah' && issueNum > 1) {
+    const padded = String(issueNum).padStart(3, '0');
+    return `/archive/qafilah/issue-${padded}.json`;
   }
   if (ALLOWED_PUBS.has(pub)) {
     return `/archive/${pub}.json`;

@@ -8,8 +8,8 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="reader.css?v=16">
-  <script defer src="reader-v2.js?v=16"></script>
+  <link rel="stylesheet" href="reader.css?v=17">
+  <script defer src="reader-v2.js?v=17"></script>
 </head>
 <body>
   <main class="reader" id="manhal" data-publication="manhal">
@@ -40,9 +40,9 @@
             <button type="button" id="zoom" aria-pressed="false">تكبير موضع النص</button>
           </div>
         </div>
-        <p id="sections-label" class="section-label">فهرس المقاطع</p>
+        <p id="sections-label" class="section-label">صفحات العدد</p>
         <div id="section-list" role="navigation" aria-labelledby="sections-label"></div>
-        <article aria-live="polite">
+        <article aria-live="polite" hidden>
           <div id="admin-text-bar" class="admin-text-bar" hidden>
             <button type="button" id="del-selection" title="ظلّل أي جزء من النص ثم اضغط هنا لمسحه">مسح الجزء المظلّل</button>
             <button type="button" id="edit-text-btn">تعديل النص</button>

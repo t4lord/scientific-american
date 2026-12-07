@@ -279,10 +279,23 @@ function buildSectionList() {
 
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'section-nav';
-    b.textContent = (s.page ? '[ص ' + numbers.format(s.page) + '] ' : '') + s.title;
+    b.className = 'section-nav thumb-card';
+    b.title = s.title || ('صفحة ' + numbers.format(s.page || i + 1));
     if (i === current) b.setAttribute('aria-current', 'true');
     b.onclick = () => jump(i);
+
+    const img = document.createElement('img');
+    img.className = 'thumb-img';
+    img.src = s.image;
+    img.alt = b.title;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+
+    const num = document.createElement('span');
+    num.className = 'thumb-num';
+    num.textContent = numbers.format(s.page || i + 1);
+
+    b.append(img, num);
     row.append(b);
 
     if (admin && s.id) {
@@ -290,8 +303,8 @@ function buildSectionList() {
       del.type = 'button';
       del.className = 'section-del';
       del.textContent = '✕';
-      del.title = 'حذف المقال نهائياً';
-      del.setAttribute('aria-label', 'حذف ' + s.title);
+      del.title = 'حذف الصفحة نهائياً';
+      del.setAttribute('aria-label', 'حذف ' + b.title);
       del.onclick = e => {
         e.stopPropagation();
         deleteSection(i);
@@ -360,9 +373,10 @@ async function selectPublication() {
       const idx = await res.json();
       const list = idx.issues || [];
       issueSelect.replaceChildren();
+      const pub = mainEl.dataset.publication || 'qafilah';
       for (const item of list) {
         issueSelect.add(
-          new Option('العدد ' + numbers.format(item.issue) + ' · ' + item.date, String(item.issue))
+          new Option(item.label || ('العدد ' + numbers.format(item.issue) + ' · ' + item.date), String(item.issue))
         );
       }
       issueSelect.hidden = false;
@@ -378,8 +392,8 @@ async function selectPublication() {
         history.replaceState(null, '', u);
         loadIssueFile(
           item.file,
-          'المجلد الأول · العدد ' + numbers.format(item.issue) + ' · ' + item.date,
-          'youth',
+          item.label || ('العدد ' + numbers.format(item.issue) + ' · ' + item.date),
+          pub,
           item.issue
         );
       };
