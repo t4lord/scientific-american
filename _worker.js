@@ -8,10 +8,7 @@ function json(data, status = 200) {
   });
 }
 
-const ALLOWED_PUBS = new Set([
-  'rawda', 'hilal', 'risala', 'thaqafa', 'arabi', 'marifa',
-  'science', 'youth'
-]);
+const ALLOWED_PUBS = new Set(['marifa']);
 
 function assetPathFor(pub, issueNum) {
   if (pub === 'youth') {
@@ -107,7 +104,7 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === '/api/issue' && request.method === 'GET') {
-      const pub = url.searchParams.get('pub') || 'rawda';
+      const pub = url.searchParams.get('pub') || 'marifa';
       const issueNum = Number(url.searchParams.get('issue') || '1');
       if (!ALLOWED_PUBS.has(pub) || !Number.isInteger(issueNum) || issueNum < 1) {
         return json({ error: 'Invalid parameters' }, 400);
