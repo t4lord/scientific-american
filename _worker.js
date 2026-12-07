@@ -9,7 +9,7 @@ function json(data, status = 200) {
 }
 
 const ALLOWED_PUBS = new Set([
-  'muqtataf', 'rawda', 'hilal', 'risala', 'thaqafa', 'kateb', 'arabi', 'marifa',
+  'rawda', 'hilal', 'risala', 'thaqafa', 'arabi', 'marifa',
   'science', 'youth'
 ]);
 
@@ -107,7 +107,7 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === '/api/issue' && request.method === 'GET') {
-      const pub = url.searchParams.get('pub') || 'muqtataf';
+      const pub = url.searchParams.get('pub') || 'rawda';
       const issueNum = Number(url.searchParams.get('issue') || '1');
       if (!ALLOWED_PUBS.has(pub) || !Number.isInteger(issueNum) || issueNum < 1) {
         return json({ error: 'Invalid parameters' }, 400);
