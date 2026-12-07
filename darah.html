@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#132b2a">
+  <title>وَرَق | الدارة</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="reader.css?v=16">
+  <script defer src="reader-v2.js?v=16"></script>
+</head>
+<body>
+  <main class="reader" id="darah" data-publication="darah">
+    <div class="canvas">
+      <div id="viewport" tabindex="0" role="region" aria-label="صورة المجلة، استخدم عجلة الفأرة أو الأسهم أو السحب للتنقل">
+        <img id="scan" alt="" draggable="false"><div id="highlight" hidden></div><div id="scanStatus" role="status"></div>
+      </div>
+    </div>
+    <aside>
+      <header class="sidebar-head">
+        <nav aria-label="المجلات">
+          <a href="index.html">المعرفة</a>
+          <a href="arabia.html">المجلة العربية</a>
+          <a href="faisal.html">الفيصل</a>
+          <a href="faisalsci.html">الفيصل العلمية</a>
+          <a href="qafilah.html">القافلة</a>
+          <a href="manhal.html">المنهل</a>
+          <a href="buhuth.html">البحوث الإسلامية</a>
+          <a aria-current="page" href="darah.html">الدارة</a>
+          <a href="uloom.html">العلوم والتقنية</a>
+        </nav>
+        <div class="pub-meta">
+          <h1 id="publication">الدارة</h1>
+          <p id="edition"></p>
+        </div>
+      </header>
+      <div class="sidebar-body">
+        <div class="sidebar-tools">
+          <span id="position"></span>
+          <div class="tool-actions">
+            <button type="button" id="admin-toggle" class="admin-btn" aria-pressed="false" title="تفعيل وضع الإدارة لحذف المقالات">إدارة</button>
+            <button type="button" id="zoom" aria-pressed="false">تكبير موضع النص</button>
+          </div>
+        </div>
+        <p id="sections-label" class="section-label">فهرس المقاطع</p>
+        <div id="section-list" role="navigation" aria-labelledby="sections-label"></div>
+        <article aria-live="polite">
+          <div id="admin-text-bar" class="admin-text-bar" hidden>
+            <button type="button" id="del-selection" title="ظلّل أي جزء من النص ثم اضغط هنا لمسحه">مسح الجزء المظلّل</button>
+            <button type="button" id="edit-text-btn">تعديل النص</button>
+          </div>
+          <h2 id="headline"></h2>
+          <p id="copy"></p>
+          <div id="copy-editor-wrap" class="copy-editor-wrap" hidden>
+            <textarea id="copy-editor" rows="10"></textarea>
+            <div class="editor-actions">
+              <button type="button" id="save-text-btn">حفظ التعديل</button>
+              <button type="button" id="cancel-text-btn">إلغاء</button>
+            </div>
+          </div>
+        </article>
+        <div class="controls">
+          <button type="button" id="prev">السابق</button>
+          <button type="button" id="next">التالي</button>
+        </div>
+      </div>
+    </aside>
+  </main>
+</body>
+</html>

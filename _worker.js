@@ -8,7 +8,9 @@ function json(data, status = 200) {
   });
 }
 
-const ALLOWED_PUBS = new Set(['marifa']);
+const ALLOWED_PUBS = new Set([
+  'marifa', 'arabia', 'faisal', 'faisalsci', 'qafilah', 'manhal', 'buhuth', 'darah', 'uloom'
+]);
 
 function assetPathFor(pub, issueNum) {
   if (pub === 'youth') {
