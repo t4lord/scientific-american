@@ -9,7 +9,7 @@ function json(data, status = 200) {
 }
 
 const ALLOWED_PUBS = new Set([
-  'manhal', 'qafilah', 'darah', 'uloom', 'faisalsci'
+  'qafilah', 'manhal', 'darah', 'uloom', 'faisalsci'
 ]);
 
 function assetPathFor(pub, issueNum) {
@@ -106,7 +106,7 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === '/api/issue' && request.method === 'GET') {
-      const pub = url.searchParams.get('pub') || 'manhal';
+      const pub = url.searchParams.get('pub') || 'qafilah';
       const issueNum = Number(url.searchParams.get('issue') || '1');
       if (!ALLOWED_PUBS.has(pub) || !Number.isInteger(issueNum) || issueNum < 1) {
         return json({ error: 'Invalid parameters' }, 400);
