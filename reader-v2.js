@@ -32,6 +32,10 @@ if (currentUser && !/^\d{4}$/.test(currentUserPin)) {
 let userProgress = {};
 let saveProgressTimer = null;
 let allUsers = [];
+const IDLE_TIMEOUT_MS = 10 * 1000;
+let idleTimer = null;
+let lastActivityAt = Date.now();
+let idleLoggedOut = false;
 let zoomedIn = false;
 let adminEditMode = false;
 let lensActive = false;
@@ -923,6 +927,54 @@ function showLockedState(access) {
   statusEl.replaceChildren();
   const box = document.createElement('div');
   box.className = 'lock-card';
+
+  if (!currentUser) {
+    box.classList.add('login-card');
+    const title = document.createElement('h3');
+    title.className = 'lock-login-title';
+    title.textContent = 'تسجيل الدخول';
+    box.append(title);
+
+    if (idleLoggedOut) {
+      const note = document.createElement('p');
+      note.className = 'lock-idle-note';
+      note.textContent = 'تم تسجيل الخروج تلقائياً لعدم النشاط.';
+      box.append(note);
+    }
+
+    const form = document.createElement('form');
+    form.className = 'lock-login-form';
+    form.innerHTML = `
+      <input id="lock-user-input" type="text" maxlength="32" placeholder="اسم المستخدم…" autocomplete="username">
+      <input id="lock-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="الرقم السري (٤ أرقام)" autocomplete="current-password">
+      <button type="submit">دخول</button>
+    `;
+    const pinInput = form.querySelector('#lock-pin-input');
+    pinInput.addEventListener('input', e => {
+      e.target.value = normalizePinInput(e.target.value);
+    });
+    form.onsubmit = e => {
+      e.preventDefault();
+      const u = form.querySelector('#lock-user-input').value.trim();
+      const p = pinInput.value.trim();
+      loginUser(u, p);
+    };
+
+    const errDiv = document.createElement('div');
+    errDiv.id = 'lock-login-error';
+    errDiv.className = 'lock-login-error';
+    errDiv.hidden = true;
+
+    const chips = document.createElement('div');
+    chips.id = 'lock-user-chips';
+    chips.className = 'lock-user-chips';
+
+    box.append(form, errDiv, chips);
+    statusEl.append(box);
+    renderLockUserChips();
+    return;
+  }
+
   const icon = document.createElement('div');
   icon.className = 'lock-icon';
   icon.textContent = access.waiting ? '⏳' : '🔒';
@@ -1101,11 +1153,36 @@ function normalizePinInput(val) {
 }
 
 function showUserError(msg) {
-  const errEl = el('user-error');
-  if (!errEl) return;
-  errEl.textContent = msg || '';
-  errEl.hidden = !msg;
+  for (const id of ['user-error', 'lock-login-error']) {
+    const errEl = el(id);
+    if (!errEl) continue;
+    errEl.textContent = msg || '';
+    errEl.hidden = !msg;
+  }
 }
+
+function resetIdleTimer() {
+  lastActivityAt = Date.now();
+  clearTimeout(idleTimer);
+  if (!currentUser) return;
+  idleTimer = setTimeout(() => {
+    if (currentUser) logoutUser(true);
+  }, IDLE_TIMEOUT_MS);
+}
+
+for (const evt of ['mousemove', 'mousedown', 'keydown', 'touchstart', 'touchmove', 'scroll', 'wheel', 'pointerdown']) {
+  window.addEventListener(evt, resetIdleTimer, { passive: true });
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && currentUser && Date.now() - lastActivityAt >= IDLE_TIMEOUT_MS) {
+    logoutUser(true);
+  }
+});
+window.addEventListener('focus', () => {
+  if (currentUser && Date.now() - lastActivityAt >= IDLE_TIMEOUT_MS) {
+    logoutUser(true);
+  }
+});
 
 async function loginUser(username, pin) {
   const clean = String(username || '').trim().slice(0, 32);
@@ -1131,18 +1208,21 @@ async function loginUser(username, pin) {
       showUserError(data.error || 'تعذر تسجيل الدخول');
       return;
     }
-    currentUser = clean;
+    const canonical = data.username || clean;
+    currentUser = canonical;
     currentUserPin = cleanPin;
     currentUserRole = data.role === 'admin' ? 'admin' : 'user';
     currentUserApproved = Boolean(data.approved || currentUserRole === 'admin');
-    localStorage.setItem('waraq_user', clean);
+    idleLoggedOut = false;
+    localStorage.setItem('waraq_user', canonical);
     localStorage.setItem('waraq_user_pin', cleanPin);
     localStorage.setItem('waraq_user_role', currentUserRole);
     localStorage.setItem('waraq_user_approved', currentUserApproved ? '1' : '0');
-    userProgress = loadLocalProgress(clean);
+    userProgress = loadLocalProgress(canonical);
     await applyProgressRows(data.progress);
-    if (!allUsers.includes(clean)) allUsers.unshift(clean);
+    if (!allUsers.includes(canonical)) allUsers.unshift(canonical);
     renderUserChips();
+    resetIdleTimer();
   } catch {
     showUserError('تعذر الاتصال بالخادم');
     return;
@@ -1158,7 +1238,9 @@ async function loginUser(username, pin) {
   selectPublication();
 }
 
-function logoutUser() {
+function logoutUser(fromIdle = false) {
+  idleLoggedOut = Boolean(fromIdle);
+  clearTimeout(idleTimer);
   currentUser = '';
   currentUserPin = '';
   currentUserRole = 'user';
@@ -1177,7 +1259,31 @@ function logoutUser() {
   selectPublication();
 }
 
+function renderLockUserChips() {
+  const chips = el('lock-user-chips');
+  if (!chips) return;
+  chips.replaceChildren();
+  for (const u of allUsers) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'user-chip';
+    b.textContent = u;
+    b.onclick = () => {
+      const nameInput = el('lock-user-input');
+      const pinInput = el('lock-pin-input');
+      if (nameInput) nameInput.value = u;
+      if (pinInput) {
+        pinInput.value = '';
+        pinInput.focus();
+      }
+      showUserError('');
+    };
+    chips.append(b);
+  }
+}
+
 function renderUserChips() {
+  renderLockUserChips();
   const chips = el('user-chips');
   if (!chips) return;
   chips.replaceChildren();
@@ -1500,6 +1606,7 @@ async function initUserBar() {
 
   if (currentUser) {
     userProgress = loadLocalProgress(currentUser);
+    resetIdleTimer();
   }
   updateUserBarUI();
 

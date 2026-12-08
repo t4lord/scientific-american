@@ -374,6 +374,79 @@ body {
   color: #9bb0a8;
 }
 
+.lock-card.login-card {
+  max-width: 340px;
+  margin: 0 auto;
+  padding: 18px 16px;
+  direction: rtl;
+  text-align: center;
+}
+
+.lock-login-title {
+  margin: 0 0 10px;
+  font-size: 1.05rem;
+  color: #132b2a;
+}
+
+.lock-idle-note {
+  margin: 0 0 10px;
+  font-size: 0.82rem;
+  color: #991b1b;
+}
+
+.lock-login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lock-login-form input {
+  font: inherit;
+  font-size: 0.92rem;
+  padding: 8px 10px;
+  border-radius: 6px;
+  border: 1px solid #8fa8a0;
+  background: #fff;
+  color: #132b2a;
+}
+
+.lock-login-form input[inputmode="numeric"] {
+  text-align: center;
+  letter-spacing: 3px;
+  direction: ltr;
+}
+
+.lock-login-form button {
+  font: inherit;
+  font-weight: 700;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: none;
+  background: var(--ink);
+  color: #fff;
+  cursor: pointer;
+}
+
+.lock-login-error {
+  margin-top: 8px;
+  font-size: 0.82rem;
+  color: #b91c1c;
+}
+
+.lock-user-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.lock-user-chips .user-chip {
+  background: #e9efe9;
+  color: #132b2a;
+  border: 1px solid #b8c9c1;
+}
+
 .user-form button {
   font-size: 0.82rem;
   padding: 5px 10px;
