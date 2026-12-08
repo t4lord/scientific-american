@@ -189,9 +189,9 @@ function isAdmin() {
 
 function adminHeaders(extra = {}) {
   const h = { ...extra };
-  if (adminPin) h['X-Admin-Pin'] = adminPin;
+  if (adminPin) h['X-Admin-Pin'] = encodeURIComponent(adminPin);
   if (currentUser && currentUserPin) {
-    h['X-User-Name'] = currentUser;
+    h['X-User-Name'] = encodeURIComponent(currentUser);
     h['X-User-Pin'] = currentUserPin;
   }
   return h;

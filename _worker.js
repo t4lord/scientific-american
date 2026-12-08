@@ -126,8 +126,17 @@ async function hashAdminPin(pin) {
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
 }
 
+function safeDecodeHeader(val) {
+  if (!val) return '';
+  try {
+    return decodeURIComponent(val);
+  } catch {
+    return val;
+  }
+}
+
 async function isAuthorized(request, env, bodyPin) {
-  const provided = bodyPin !== undefined ? String(bodyPin) : (request.headers.get('X-Admin-Pin') || '');
+  const provided = bodyPin !== undefined ? String(bodyPin) : safeDecodeHeader(request.headers.get('X-Admin-Pin') || '');
   if (provided) {
     const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'admin_pin_hash'")
       .first()
@@ -139,7 +148,7 @@ async function isAuthorized(request, env, bodyPin) {
       if (Boolean(expected) && provided === expected) return true;
     }
   }
-  const hdrUser = String(request.headers.get('X-User-Name') || '').trim().slice(0, 32);
+  const hdrUser = safeDecodeHeader(request.headers.get('X-User-Name') || '').trim().slice(0, 32);
   const hdrPin = normalizeDigits(request.headers.get('X-User-Pin') || '').trim();
   if (hdrUser && /^\d{4}$/.test(hdrPin)) {
     const user = await env.DB.prepare('SELECT pin_hash, role FROM users WHERE username = ?')
