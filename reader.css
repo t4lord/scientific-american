@@ -590,11 +590,19 @@ h2 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 8px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
   font-size: 0.86rem;
   flex-shrink: 0;
+}
+
+.position-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 #position {
@@ -821,17 +829,19 @@ button:disabled {
 .controls {
   display: flex;
   align-items: center;
-  gap: 10px;
-  justify-content: space-between;
-  padding-top: 6px;
+  gap: 6px;
+  justify-content: flex-start;
+  padding-top: 0;
   flex-shrink: 0;
 }
 
-.controls button {
-  flex: 1;
+.sidebar-tools .controls button {
+  flex: 0 0 auto;
+  padding: 4px 12px;
+  font-size: 0.82rem;
 }
 
-.controls button:last-child {
+.sidebar-tools .controls button:last-child {
   background: var(--ink);
   color: white;
   border-color: var(--ink);
@@ -1074,15 +1084,21 @@ button:disabled {
     left: 3px;
   }
   .controls {
-    padding-top: 2px;
+    padding-top: 0;
   }
-  .controls button {
-    padding: 5px 10px;
-    font-size: 0.85rem;
+  .sidebar-tools .controls button {
+    padding: 4px 12px;
+    font-size: 0.82rem;
   }
   #minimap {
     left: 6px;
     bottom: 6px;
+  }
+}
+
+@media (max-width: 1024px), (hover: none) and (pointer: coarse) {
+  .zoom-lens-btn {
+    display: none !important;
   }
 }
 
