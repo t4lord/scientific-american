@@ -10,6 +10,31 @@ const viewport = el('viewport');
 const mark = el('highlight');
 const numbers = new Intl.NumberFormat('ar');
 
+let webpSupported = true;
+(function detectWebP() {
+  const img = new Image();
+  img.onload = () => {
+    webpSupported = img.width === 1 && img.height === 1;
+    if (!webpSupported && issue) {
+      renderSections();
+      jump(current, true);
+    }
+  };
+  img.onerror = () => {
+    webpSupported = false;
+    if (issue) {
+      renderSections();
+      jump(current, true);
+    }
+  };
+  img.src = 'data:image/webp;base64,UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=';
+})();
+
+function resolveImageUrl(src) {
+  if (!src || webpSupported) return src;
+  return String(src).replace(/\.webp(\?.*)?$/i, '.jpg$1');
+}
+
 let issue = null;
 let current = 0;
 let currentPub = 'qafilah';
@@ -200,12 +225,13 @@ function render(index) {
   if (!arguments[1]) saveUserProgress(index);
 
   scan.alt = 'صفحة من ' + el('publication').textContent + '، موضع ' + section.title;
-  if (scan.getAttribute('src') !== section.image) {
+  const targetImg = resolveImageUrl(section.image);
+  if (scan.getAttribute('src') !== targetImg) {
     scan.hidden = true;
     if (mark) mark.hidden = true;
     mini.hidden = true;
     el('scanStatus').textContent = 'تحميل الصفحة…';
-    scan.src = section.image;
+    scan.src = targetImg;
   } else {
     frame();
     pulse();
@@ -348,7 +374,7 @@ function buildSectionList() {
 
     const img = document.createElement('img');
     img.className = 'thumb-img';
-    img.src = s.image;
+    img.src = resolveImageUrl(s.image);
     img.alt = b.title;
     img.loading = 'lazy';
     img.decoding = 'async';
@@ -504,7 +530,7 @@ async function selectPublication() {
 
 scan.onload = () => {
   if (!issue) return;
-  const expected = issue.sections[current]?.image;
+  const expected = resolveImageUrl(issue.sections[current]?.image);
   if (expected && scan.getAttribute('src') !== expected) return;
   if (scan.naturalWidth && scan.naturalHeight) {
     document.documentElement.style.setProperty(
