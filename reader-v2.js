@@ -193,6 +193,9 @@ function updateAdminButton() {
   if (el('admin-text-bar')) {
     el('admin-text-bar').hidden = !(active && issue && Boolean(issue.sections[current]?.id));
   }
+  if (el('admin-tools')) {
+    el('admin-tools').hidden = !active;
+  }
   if (!active && el('copy-editor-wrap') && !el('copy-editor-wrap').hidden) {
     el('copy-editor-wrap').hidden = true;
     el('copy').hidden = false;
@@ -554,9 +557,10 @@ if (el('admin-toggle')) {
       sessionStorage.removeItem('waraq_admin_pin');
       updateAdminButton();
       buildSectionList();
+      selectPublication();
       return;
     }
-    const pin = prompt('أدخل رمز الإدارة لتفعيل حذف المقالات:');
+    const pin = prompt('أدخل رمز الإدارة:');
     if (!pin) return;
     try {
       const res = await fetch('/api/auth', {
@@ -573,6 +577,7 @@ if (el('admin-toggle')) {
       sessionStorage.setItem('waraq_admin_pin', pin);
       updateAdminButton();
       buildSectionList();
+      selectPublication();
     } catch {
       alert('تعذّر التحقق من رمز الإدارة. تأكد من الاتصال بالخادم.');
     }
@@ -698,6 +703,9 @@ function nextDay9AM(isoStr) {
 }
 
 function getItemAccess(pub, issueNum) {
+  if (isAdmin()) {
+    return { unlocked: true, completed: getRecord(pub, issueNum).completed };
+  }
   const idx = TIMELINE.findIndex(x => x.pub === pub && x.issue === issueNum);
   if (idx <= 0) {
     return { unlocked: true, completed: getRecord(pub, issueNum).completed };
@@ -1005,6 +1013,145 @@ function renderUserChips() {
   }
 }
 
+async function changeAdminPin() {
+  if (!isAdmin()) return;
+  const newPin = prompt('أدخل رمز الإدارة الجديد (٤ خانات على الأقل):');
+  if (!newPin) return;
+  const cleanNew = newPin.trim();
+  if (cleanNew.length < 4) {
+    alert('يجب أن يكون رمز الإدارة الجديد ٤ خانات على الأقل.');
+    return;
+  }
+  const confirmPin = prompt('أعد إدخال رمز الإدارة الجديد للتأكيد:');
+  if (confirmPin === null) return;
+  if (confirmPin.trim() !== cleanNew) {
+    alert('الرمزان غير متطابقين.');
+    return;
+  }
+  try {
+    const res = await fetch('/api/admin/change-pin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPin: adminPin, newPin: cleanNew })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) {
+      alert(data.error || 'تعذر تغيير رمز الإدارة.');
+      return;
+    }
+    adminPin = cleanNew;
+    sessionStorage.setItem('waraq_admin_pin', cleanNew);
+    alert('تم تغيير رمز الإدارة بنجاح.');
+  } catch {
+    alert('تعذر الاتصال بالخادم.');
+  }
+}
+
+async function openAdminUsersProgress() {
+  if (!isAdmin()) return;
+  let modal = el('admin-progress-modal');
+  if (!modal) {
+    modal = document.createElement('div');
+    modal.id = 'admin-progress-modal';
+    modal.className = 'admin-modal-backdrop';
+    modal.innerHTML = `
+      <div class="admin-modal" role="dialog" aria-modal="true" aria-label="تقدم المستخدمين">
+        <div class="admin-modal-head">
+          <strong>تقدم المستخدمين</strong>
+          <button type="button" id="admin-modal-close" class="admin-modal-close">✕</button>
+        </div>
+        <div id="admin-modal-body" class="admin-modal-body">جاري التحميل…</div>
+      </div>
+    `;
+    document.body.append(modal);
+    el('admin-modal-close').onclick = () => { modal.hidden = true; };
+    modal.onclick = e => { if (e.target === modal) modal.hidden = true; };
+  }
+  modal.hidden = false;
+  const bodyEl = el('admin-modal-body');
+  bodyEl.textContent = 'جاري التحميل…';
+
+  try {
+    const res = await fetch('/api/admin/users-progress', {
+      headers: { 'X-Admin-Pin': adminPin }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      modal.hidden = true;
+      adminPin = '';
+      sessionStorage.removeItem('waraq_admin_pin');
+      updateAdminButton();
+      alert('انتهت صلاحية رمز الإدارة.');
+      return;
+    }
+    if (!res.ok || !data.ok) {
+      bodyEl.textContent = data.error || 'تعذر جلب البيانات.';
+      return;
+    }
+
+    const byUser = new Map();
+    for (const u of data.users || []) {
+      byUser.set(u.username, { ...u, items: [] });
+    }
+    for (const p of data.progress || []) {
+      if (!byUser.has(p.username)) {
+        byUser.set(p.username, { username: p.username, role: 'user', items: [] });
+      }
+      byUser.get(p.username).items.push(p);
+    }
+
+    if (byUser.size === 0) {
+      bodyEl.textContent = 'لا يوجد مستخدمون مسجلون بعد.';
+      return;
+    }
+
+    const titleFor = (pub, issueNum) => {
+      const t = TIMELINE.find(x => x.pub === pub && x.issue === Number(issueNum));
+      return t ? t.title : `${pub} #${issueNum}`;
+    };
+
+    bodyEl.replaceChildren();
+    for (const u of byUser.values()) {
+      const completedCount = u.items.filter(x => x.is_completed).length;
+      const card = document.createElement('div');
+      card.className = 'admin-user-card';
+      const head = document.createElement('div');
+      head.className = 'admin-user-head';
+      const nameSpan = document.createElement('strong');
+      nameSpan.textContent = `${u.username}${u.role === 'admin' ? ' (مدير)' : ''}`;
+      const statSpan = document.createElement('span');
+      statSpan.textContent = `${completedCount} / ${TIMELINE.length} مكتمل`;
+      head.append(nameSpan, statSpan);
+      card.append(head);
+
+      const list = document.createElement('div');
+      list.className = 'admin-user-items';
+      if (!u.items.length) {
+        const empty = document.createElement('span');
+        empty.className = 'admin-empty';
+        empty.textContent = 'لم يبدأ القراءة بعد';
+        list.append(empty);
+      } else {
+        for (const it of u.items) {
+          let visitedCount = 0;
+          try {
+            const arr = JSON.parse(it.visited_pages || '[]');
+            if (Array.isArray(arr)) visitedCount = arr.length;
+          } catch {}
+          const chip = document.createElement('span');
+          chip.className = 'admin-prog-chip' + (it.is_completed ? ' done' : '');
+          chip.textContent = `${it.is_completed ? '✓' : '📖'} ${titleFor(it.pub, it.issue_num)} (ص ${Number(it.page_index) + 1} · ${visitedCount} صفحة)`;
+          list.append(chip);
+        }
+      }
+      card.append(list);
+      bodyEl.append(card);
+    }
+  } catch {
+    bodyEl.textContent = 'تعذر الاتصال بالخادم.';
+  }
+}
+
 async function initUserBar() {
   const head = document.querySelector('.sidebar-head');
   if (!head || el('user-bar')) return;
@@ -1029,6 +1176,19 @@ async function initUserBar() {
     </div>
   `;
   head.append(bar);
+
+  const adminTools = document.createElement('div');
+  adminTools.id = 'admin-tools';
+  adminTools.className = 'admin-tools';
+  adminTools.hidden = !isAdmin();
+  adminTools.innerHTML = `
+    <button type="button" id="admin-users-btn" class="admin-tool-btn">📊 تقدم المستخدمين</button>
+    <button type="button" id="admin-pin-btn" class="admin-tool-btn">🔑 تغيير رمز الإدارة</button>
+  `;
+  head.append(adminTools);
+
+  el('admin-users-btn').onclick = openAdminUsersProgress;
+  el('admin-pin-btn').onclick = changeAdminPin;
 
   el('user-btn').onclick = () => {
     const panel = el('user-panel');

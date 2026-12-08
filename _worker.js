@@ -120,11 +120,23 @@ async function seedIssueFromAssets(env, pub, issueNum, requestUrl) {
   return queryIssue(env, pub, issueNum);
 }
 
-function isAuthorized(request, env, bodyPin) {
-  const expected = env.ADMIN_PIN ? String(env.ADMIN_PIN) : '';
-  if (!expected) return false;
+async function hashAdminPin(pin) {
+  const data = new TextEncoder().encode(`admin:${pin}`);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function isAuthorized(request, env, bodyPin) {
   const provided = bodyPin !== undefined ? String(bodyPin) : (request.headers.get('X-Admin-Pin') || '');
-  return provided === expected;
+  if (!provided) return false;
+  const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'admin_pin_hash'")
+    .first()
+    .catch(() => null);
+  if (row && row.value) {
+    return (await hashAdminPin(provided)) === row.value;
+  }
+  const expected = env.ADMIN_PIN ? String(env.ADMIN_PIN) : '';
+  return Boolean(expected) && provided === expected;
 }
 
 export default {
@@ -150,14 +162,51 @@ export default {
 
     if (url.pathname === '/api/auth' && request.method === 'POST') {
       const body = await request.json().catch(() => ({}));
-      if (!isAuthorized(request, env, body.pin || '')) {
+      if (!(await isAuthorized(request, env, body.pin || ''))) {
         return json({ ok: false, error: 'رمز الإدارة غير صحيح' }, 401);
       }
       return json({ ok: true });
     }
 
+    if (url.pathname === '/api/admin/change-pin' && request.method === 'POST') {
+      const body = await request.json().catch(() => ({}));
+      if (!(await isAuthorized(request, env, body.currentPin))) {
+        return json({ ok: false, error: 'غير مصرح' }, 401);
+      }
+      const newPin = String(body.newPin || '').trim();
+      if (newPin.length < 4 || newPin.length > 64) {
+        return json({ ok: false, error: 'يجب أن يكون رمز الإدارة الجديد ٤ خانات على الأقل' }, 400);
+      }
+      const pinHash = await hashAdminPin(newPin);
+      await env.DB.prepare(
+        `INSERT INTO app_settings (key, value, updated_at)
+         VALUES ('admin_pin_hash', ?, CURRENT_TIMESTAMP)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = CURRENT_TIMESTAMP`
+      )
+        .bind(pinHash)
+        .run();
+      return json({ ok: true });
+    }
+
+    if (url.pathname === '/api/admin/users-progress' && request.method === 'GET') {
+      if (!(await isAuthorized(request, env))) {
+        return json({ ok: false, error: 'غير مصرح' }, 401);
+      }
+      const [usersRes, progRes] = await Promise.all([
+        env.DB.prepare('SELECT username, role, created_at FROM users ORDER BY created_at DESC LIMIT 200').all(),
+        env.DB.prepare(
+          'SELECT username, pub, issue_num, page_index, visited_pages, is_completed, completed_at, updated_at FROM reading_progress ORDER BY updated_at DESC'
+        ).all()
+      ]);
+      return json({
+        ok: true,
+        users: usersRes.results || [],
+        progress: progRes.results || []
+      });
+    }
+
     if (url.pathname === '/api/delete-section' && request.method === 'POST') {
-      if (!isAuthorized(request, env)) {
+      if (!(await isAuthorized(request, env))) {
         return json({ ok: false, error: 'غير مصرح' }, 401);
       }
       const body = await request.json().catch(() => ({}));
@@ -173,7 +222,7 @@ export default {
     }
 
     if (url.pathname === '/api/update-section' && request.method === 'POST') {
-      if (!isAuthorized(request, env)) {
+      if (!(await isAuthorized(request, env))) {
         return json({ ok: false, error: 'غير مصرح' }, 401);
       }
       const body = await request.json().catch(() => ({}));
@@ -195,7 +244,7 @@ export default {
     }
 
     if (url.pathname === '/api/seed-all' && request.method === 'POST') {
-      if (!isAuthorized(request, env)) {
+      if (!(await isAuthorized(request, env))) {
         return json({ ok: false, error: 'غير مصرح' }, 401);
       }
       let seeded = 0;
@@ -234,27 +283,31 @@ export default {
       }
       const pinHash = await hashUserPin(username, pin);
       const existing = await env.DB.prepare(
-        'SELECT username, pin_hash FROM users WHERE username = ?'
+        'SELECT username, pin_hash, role FROM users WHERE username = ?'
       )
         .bind(username)
         .first();
+      let role = 'user';
       if (!existing) {
-        await env.DB.prepare('INSERT INTO users (username, pin_hash) VALUES (?, ?)')
+        await env.DB.prepare("INSERT INTO users (username, pin_hash, role) VALUES (?, ?, 'user')")
           .bind(username, pinHash)
           .run();
-      } else if (!existing.pin_hash) {
-        await env.DB.prepare('UPDATE users SET pin_hash = ? WHERE username = ?')
-          .bind(pinHash, username)
-          .run();
-      } else if (existing.pin_hash !== pinHash) {
-        return json({ ok: false, error: 'الاسم أو الرقم السري غير صحيح' }, 401);
+      } else {
+        role = existing.role || 'user';
+        if (!existing.pin_hash) {
+          await env.DB.prepare('UPDATE users SET pin_hash = ? WHERE username = ?')
+            .bind(pinHash, username)
+            .run();
+        } else if (existing.pin_hash !== pinHash) {
+          return json({ ok: false, error: 'الاسم أو الرقم السري غير صحيح' }, 401);
+        }
       }
       const { results } = await env.DB.prepare(
         'SELECT pub, issue_num, page_index, visited_pages, is_completed, completed_at, updated_at FROM reading_progress WHERE username = ?'
       )
         .bind(username)
         .all();
-      return json({ ok: true, username, progress: results || [] });
+      return json({ ok: true, username, role, progress: results || [] });
     }
 
     if (url.pathname === '/api/progress' && request.method === 'GET') {
