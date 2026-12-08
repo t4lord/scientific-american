@@ -43,8 +43,18 @@ let wheelSum = 0;
 let lastWheel = 0;
 let consumed = false;
 let lastStep = 0;
-let touchStartY = null;
-let touchStartX = null;
+let pinchZoom = 1;
+let panX = 0;
+let panY = 0;
+let pinchStartDist = 0;
+let pinchStartZoom = 1;
+let pinchMidX = 0;
+let pinchMidY = 0;
+let panStartX = 0;
+let panStartY = 0;
+let panBaseX = 0;
+let panBaseY = 0;
+let isPanning = false;
 
 const MARK_ANCHOR = 0.3;
 const mini = document.createElement('div');
@@ -74,11 +84,7 @@ function frame() {
   const imageW = scan.naturalWidth;
   const imageH = scan.naturalHeight;
   const fitScale = Math.min(w / imageW, h / imageH);
-  const scale = zoomedIn
-    ? section.width === 1
-      ? Math.max(w / imageW, fitScale * 1.65)
-      : w / (imageW * section.width)
-    : fitScale;
+  const scale = fitScale * pinchZoom;
 
   function offset(size, imageSize, center, anchor) {
     const extent = imageSize * scale;
@@ -92,9 +98,18 @@ function frame() {
     );
   }
 
+  function clampPan(val, size, extent) {
+    if (extent <= size) return (size - extent) / 2;
+    return Math.min(0, Math.max(size - extent, val));
+  }
+
   const box = section.highlight;
-  const x = offset(w, imageW, section.x);
-  const y = offset(h, imageH, section.y, box ? box[1] + box[3] / 2 : undefined);
+  const x = pinchZoom > 1 ? clampPan(panX, w, imageW * scale) : offset(w, imageW, section.x);
+  const y = pinchZoom > 1 ? clampPan(panY, h, imageH * scale) : offset(h, imageH, section.y, box ? box[1] + box[3] / 2 : undefined);
+  if (pinchZoom > 1) {
+    panX = x;
+    panY = y;
+  }
 
   if (mark) {
     mark.hidden = !box;
@@ -141,6 +156,11 @@ function updateZoomButton() {
 
 function render(index) {
   if (!issue || index < 0 || index >= issue.sections.length) return;
+  if (current !== index) {
+    pinchZoom = 1;
+    panX = 0;
+    panY = 0;
+  }
   current = index;
   const section = issue.sections[index];
 
@@ -165,7 +185,7 @@ function render(index) {
   el('copy').textContent = section.text;
   el('copy').hidden = false;
   if (el('copy-editor-wrap')) el('copy-editor-wrap').hidden = true;
-  if (el('admin-text-bar')) el('admin-text-bar').hidden = !(isAdmin() && Boolean(section.id));
+  if (el('admin-text-bar')) el('admin-text-bar').hidden = !(isAdmin() && adminEditMode && Boolean(section.id));
   el('copy').parentElement.scrollTop = 0;
   const pageInfo = section.page ? ' · ص ' + numbers.format(section.page) : '';
   el('position').textContent =
@@ -219,9 +239,6 @@ function updateAdminButton() {
   }
   if (el('admin-tools')) {
     el('admin-tools').hidden = !active;
-  }
-  if (el('admin-users-quick')) {
-    el('admin-users-quick').hidden = !active;
   }
   if (el('admin-edit-btn')) {
     el('admin-edit-btn').hidden = !active;
@@ -716,24 +733,81 @@ viewport.addEventListener(
 viewport.addEventListener(
   'touchstart',
   event => {
-    if (event.touches.length !== 1) return;
-    touchStartX = event.touches[0].clientX;
-    touchStartY = event.touches[0].clientY;
+    if (!issue || !scan.complete || !scan.naturalWidth) return;
+    if (event.touches.length === 2) {
+      isPanning = false;
+      const t0 = event.touches[0];
+      const t1 = event.touches[1];
+      pinchStartDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+      pinchStartZoom = pinchZoom;
+      const vpRect = viewport.getBoundingClientRect();
+      pinchMidX = (t0.clientX + t1.clientX) / 2 - vpRect.left;
+      pinchMidY = (t0.clientY + t1.clientY) / 2 - vpRect.top;
+      if (pinchZoom === 1) {
+        const w = viewport.clientWidth;
+        const h = viewport.clientHeight;
+        const fitScale = Math.min(w / scan.naturalWidth, h / scan.naturalHeight);
+        panX = (w - scan.naturalWidth * fitScale) / 2;
+        panY = (h - scan.naturalHeight * fitScale) / 2;
+      }
+      panBaseX = panX;
+      panBaseY = panY;
+      scan.style.transition = 'none';
+    } else if (event.touches.length === 1 && pinchZoom > 1 && !lensActive) {
+      isPanning = true;
+      panStartX = event.touches[0].clientX;
+      panStartY = event.touches[0].clientY;
+      panBaseX = panX;
+      panBaseY = panY;
+      scan.style.transition = 'none';
+    }
   },
   { passive: true }
 );
 
 viewport.addEventListener(
+  'touchmove',
+  event => {
+    if (!issue || !scan.complete || !scan.naturalWidth) return;
+    if (event.touches.length === 2 && pinchStartDist > 0) {
+      event.preventDefault();
+      const t0 = event.touches[0];
+      const t1 = event.touches[1];
+      const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
+      const nextZoom = Math.min(4, Math.max(1, pinchStartZoom * (dist / pinchStartDist)));
+      const ratio = nextZoom / pinchStartZoom;
+      const vpRect = viewport.getBoundingClientRect();
+      const midX = (t0.clientX + t1.clientX) / 2 - vpRect.left;
+      const midY = (t0.clientY + t1.clientY) / 2 - vpRect.top;
+      panX = midX - (pinchMidX - panBaseX) * ratio;
+      panY = midY - (pinchMidY - panBaseY) * ratio;
+      pinchZoom = nextZoom;
+      frame();
+    } else if (event.touches.length === 1 && isPanning && pinchZoom > 1 && !lensActive) {
+      event.preventDefault();
+      panX = panBaseX + (event.touches[0].clientX - panStartX);
+      panY = panBaseY + (event.touches[0].clientY - panStartY);
+      frame();
+    }
+  },
+  { passive: false }
+);
+
+viewport.addEventListener(
   'touchend',
   event => {
-    if (!issue || touchStartX === null || touchStartY === null || !event.changedTouches.length) return;
-    const dx = event.changedTouches[0].clientX - touchStartX;
-    const dy = event.changedTouches[0].clientY - touchStartY;
-    touchStartX = null;
-    touchStartY = null;
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) {
-      const next = current + (dx > 0 ? 1 : -1);
-      if (next >= 0 && next < issue.sections.length) jump(next);
+    if (event.touches.length < 2) {
+      pinchStartDist = 0;
+    }
+    if (event.touches.length === 0) {
+      isPanning = false;
+      scan.style.transition = '';
+      if (pinchZoom <= 1.03) {
+        pinchZoom = 1;
+        panX = 0;
+        panY = 0;
+        frame();
+      }
     }
   },
   { passive: true }
@@ -1377,8 +1451,8 @@ async function initUserBar() {
   adminTools.className = 'admin-tools';
   adminTools.hidden = !isAdmin();
   adminTools.innerHTML = `
-    <button type="button" id="admin-users-btn" class="admin-tool-btn">📊 تقدم المستخدمين</button>
-    <button type="button" id="admin-pin-btn" class="admin-tool-btn">🔑 تغيير رمز الإدارة</button>
+    <button type="button" id="admin-users-btn" class="admin-tool-btn icon-only" title="المستخدمون وتقدمهم" aria-label="المستخدمون وتقدمهم">👥</button>
+    <button type="button" id="admin-pin-btn" class="admin-tool-btn icon-only" title="تغيير رمز الإدارة" aria-label="تغيير رمز الإدارة">🔑</button>
   `;
   head.append(adminTools);
 
@@ -1386,7 +1460,7 @@ async function initUserBar() {
   el('admin-pin-btn').onclick = changeAdminPin;
 
   const toolActions = document.querySelector('.tool-actions');
-  if (toolActions && !el('admin-users-quick')) {
+  if (toolActions && !el('admin-edit-btn')) {
     const editBtn = document.createElement('button');
     editBtn.type = 'button';
     editBtn.id = 'admin-edit-btn';
@@ -1402,15 +1476,6 @@ async function initUserBar() {
       buildSectionList();
     };
     toolActions.prepend(editBtn);
-
-    const quickBtn = document.createElement('button');
-    quickBtn.type = 'button';
-    quickBtn.id = 'admin-users-quick';
-    quickBtn.className = 'admin-btn';
-    quickBtn.textContent = '👥 المستخدمون';
-    quickBtn.hidden = !isAdmin();
-    quickBtn.onclick = openAdminUsersProgress;
-    toolActions.prepend(quickBtn);
   }
 
   el('user-btn').onclick = () => {

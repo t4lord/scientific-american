@@ -48,7 +48,7 @@ body {
   overflow: hidden;
   background: #283b39;
   direction: ltr;
-  touch-action: pan-y;
+  touch-action: none;
 }
 
 #scan {
@@ -223,6 +223,13 @@ body {
   background: rgba(203, 161, 79, 0.16);
   color: #ffe4a9;
   cursor: pointer;
+}
+
+.admin-tool-btn.icon-only {
+  flex: 0 0 auto;
+  font-size: 0.95rem;
+  line-height: 1.2;
+  padding: 3px 8px;
 }
 
 .admin-modal-backdrop {
