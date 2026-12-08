@@ -1263,6 +1263,7 @@ async function loginUser(username, pin) {
   const panel = el('user-panel');
   if (panel) panel.hidden = true;
   selectPublication();
+  ensureApprovalPolling();
 }
 
 function logoutUser(fromIdle = false) {
@@ -1284,6 +1285,7 @@ function logoutUser(fromIdle = false) {
   const panel = el('user-panel');
   if (panel) panel.hidden = true;
   selectPublication();
+  ensureApprovalPolling();
 }
 
 function renderLockUserChips() {
@@ -1638,7 +1640,7 @@ async function initUserBar() {
   updateUserBarUI();
 
   try {
-    const res = await fetch('/api/users');
+    const res = await fetch('/api/users?_t=' + Date.now());
     const data = await res.json().catch(() => ({}));
     if (res.ok && Array.isArray(data.users)) {
       allUsers = data.users;
@@ -1646,30 +1648,68 @@ async function initUserBar() {
     }
   } catch {}
 
-  if (currentUser && currentUserPin) {
-    try {
-      const res = await fetch('/api/progress?user=' + encodeURIComponent(currentUser), {
-        headers: { 'x-user-pin': currentUserPin }
-      });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok) {
-        currentUserRole = data.role === 'admin' ? 'admin' : 'user';
-        currentUserApproved = Boolean(data.approved || currentUserRole === 'admin');
-        localStorage.setItem('waraq_user_role', currentUserRole);
-        localStorage.setItem('waraq_user_approved', currentUserApproved ? '1' : '0');
-        await applyProgressRows(data.progress);
-        updateUserBarUI();
-        updateAdminButton();
-        buildSectionList();
-        selectPublication();
-      } else if (res.status === 401) {
-        logoutUser();
-      }
-    } catch {}
-  }
+  await refreshUserApprovalAndProgress(true);
 }
 
-initUserBar();
+let approvalPollTimer = null;
+
+async function refreshUserApprovalAndProgress(forceReloadContent) {
+  if (!currentUser || !currentUserPin) return;
+  try {
+    const wasApproved = isUserApproved();
+    const res = await fetch('/api/progress?user=' + encodeURIComponent(currentUser) + '&_t=' + Date.now(), {
+      headers: { 'x-user-pin': currentUserPin }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      currentUserRole = data.role === 'admin' ? 'admin' : 'user';
+      currentUserApproved = Boolean(data.approved || currentUserRole === 'admin');
+      localStorage.setItem('waraq_user_role', currentUserRole);
+      localStorage.setItem('waraq_user_approved', currentUserApproved ? '1' : '0');
+      await applyProgressRows(data.progress);
+      updateUserBarUI();
+      updateAdminButton();
+      buildSectionList();
+      if (forceReloadContent || (!wasApproved && isUserApproved())) {
+        selectPublication();
+      }
+      if (isUserApproved() && approvalPollTimer) {
+        clearInterval(approvalPollTimer);
+        approvalPollTimer = null;
+      }
+    } else if (res.status === 401) {
+      logoutUser();
+    }
+  } catch {}
+}
+
+function ensureApprovalPolling() {
+  if (approvalPollTimer) return;
+  if (!currentUser || !currentUserPin || isUserApproved()) return;
+  approvalPollTimer = setInterval(() => {
+    if (!currentUser || !currentUserPin || isUserApproved()) {
+      clearInterval(approvalPollTimer);
+      approvalPollTimer = null;
+      return;
+    }
+    refreshUserApprovalAndProgress(false);
+  }, 5000);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && currentUser && currentUserPin && !isUserApproved()) {
+    refreshUserApprovalAndProgress(false);
+  }
+});
+window.addEventListener('focus', () => {
+  if (currentUser && currentUserPin && !isUserApproved()) {
+    refreshUserApprovalAndProgress(false);
+  }
+});
+
+initUserBar().then(() => {
+  ensureApprovalPolling();
+});
 selectPublication();
 
 if (new URLSearchParams(location.search).get('admin') === '1' && !isAdmin()) {

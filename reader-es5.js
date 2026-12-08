@@ -2546,6 +2546,7 @@ function _loginUser() {
           panel = el('user-panel');
           if (panel) panel.hidden = true;
           selectPublication();
+          ensureApprovalPolling();
         case 10:
           return _context9.a(2);
       }
@@ -2573,6 +2574,7 @@ function logoutUser() {
   var panel = el('user-panel');
   if (panel) panel.hidden = true;
   selectPublication();
+  ensureApprovalPolling();
 }
 function renderLockUserChips() {
   var chips = el('lock-user-chips');
@@ -3100,7 +3102,7 @@ function initUserBar() {
 }
 function _initUserBar() {
   _initUserBar = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee13() {
-    var head, bar, adminTools, toolActions, editBtn, res, data, _res, _data, _t0, _t1;
+    var head, bar, adminTools, toolActions, editBtn, res, data, _t0;
     return _regenerator().w(function (_context14) {
       while (1) switch (_context14.p = _context14.n) {
         case 0:
@@ -3183,7 +3185,7 @@ function _initUserBar() {
           updateUserBarUI();
           _context14.p = 2;
           _context14.n = 3;
-          return fetch('/api/users');
+          return fetch('/api/users?_t=' + Date.now());
         case 3:
           res = _context14.v;
           _context14.n = 4;
@@ -3202,60 +3204,112 @@ function _initUserBar() {
           _context14.p = 5;
           _t0 = _context14.v;
         case 6:
-          if (!(currentUser && currentUserPin)) {
-            _context14.n = 14;
+          _context14.n = 7;
+          return refreshUserApprovalAndProgress(true);
+        case 7:
+          return _context14.a(2);
+      }
+    }, _callee13, null, [[2, 5]]);
+  }));
+  return _initUserBar.apply(this, arguments);
+}
+var approvalPollTimer = null;
+function refreshUserApprovalAndProgress(_x8) {
+  return _refreshUserApprovalAndProgress.apply(this, arguments);
+}
+function _refreshUserApprovalAndProgress() {
+  _refreshUserApprovalAndProgress = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee14(forceReloadContent) {
+    var wasApproved, res, data, _t1;
+    return _regenerator().w(function (_context15) {
+      while (1) switch (_context15.p = _context15.n) {
+        case 0:
+          if (!(!currentUser || !currentUserPin)) {
+            _context15.n = 1;
             break;
           }
-          _context14.p = 7;
-          _context14.n = 8;
-          return fetch('/api/progress?user=' + encodeURIComponent(currentUser), {
+          return _context15.a(2);
+        case 1:
+          _context15.p = 1;
+          wasApproved = isUserApproved();
+          _context15.n = 2;
+          return fetch('/api/progress?user=' + encodeURIComponent(currentUser) + '&_t=' + Date.now(), {
             headers: {
               'x-user-pin': currentUserPin
             }
           });
-        case 8:
-          _res = _context14.v;
-          _context14.n = 9;
-          return _res.json().catch(function () {
+        case 2:
+          res = _context15.v;
+          _context15.n = 3;
+          return res.json().catch(function () {
             return {};
           });
-        case 9:
-          _data = _context14.v;
-          if (!(_res.ok && _data.ok)) {
-            _context14.n = 11;
+        case 3:
+          data = _context15.v;
+          if (!(res.ok && data.ok)) {
+            _context15.n = 5;
             break;
           }
-          currentUserRole = _data.role === 'admin' ? 'admin' : 'user';
-          currentUserApproved = Boolean(_data.approved || currentUserRole === 'admin');
+          currentUserRole = data.role === 'admin' ? 'admin' : 'user';
+          currentUserApproved = Boolean(data.approved || currentUserRole === 'admin');
           localStorage.setItem('waraq_user_role', currentUserRole);
           localStorage.setItem('waraq_user_approved', currentUserApproved ? '1' : '0');
-          _context14.n = 10;
-          return applyProgressRows(_data.progress);
-        case 10:
+          _context15.n = 4;
+          return applyProgressRows(data.progress);
+        case 4:
           updateUserBarUI();
           updateAdminButton();
           buildSectionList();
-          selectPublication();
-          _context14.n = 12;
+          if (forceReloadContent || !wasApproved && isUserApproved()) {
+            selectPublication();
+          }
+          if (isUserApproved() && approvalPollTimer) {
+            clearInterval(approvalPollTimer);
+            approvalPollTimer = null;
+          }
+          _context15.n = 6;
           break;
-        case 11:
-          if (_res.status === 401) {
+        case 5:
+          if (res.status === 401) {
             logoutUser();
           }
-        case 12:
-          _context14.n = 14;
+        case 6:
+          _context15.n = 8;
           break;
-        case 13:
-          _context14.p = 13;
-          _t1 = _context14.v;
-        case 14:
-          return _context14.a(2);
+        case 7:
+          _context15.p = 7;
+          _t1 = _context15.v;
+        case 8:
+          return _context15.a(2);
       }
-    }, _callee13, null, [[7, 13], [2, 5]]);
+    }, _callee14, null, [[1, 7]]);
   }));
-  return _initUserBar.apply(this, arguments);
+  return _refreshUserApprovalAndProgress.apply(this, arguments);
 }
-initUserBar();
+function ensureApprovalPolling() {
+  if (approvalPollTimer) return;
+  if (!currentUser || !currentUserPin || isUserApproved()) return;
+  approvalPollTimer = setInterval(function () {
+    if (!currentUser || !currentUserPin || isUserApproved()) {
+      clearInterval(approvalPollTimer);
+      approvalPollTimer = null;
+      return;
+    }
+    refreshUserApprovalAndProgress(false);
+  }, 5000);
+}
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden && currentUser && currentUserPin && !isUserApproved()) {
+    refreshUserApprovalAndProgress(false);
+  }
+});
+window.addEventListener('focus', function () {
+  if (currentUser && currentUserPin && !isUserApproved()) {
+    refreshUserApprovalAndProgress(false);
+  }
+});
+initUserBar().then(function () {
+  ensureApprovalPolling();
+});
 selectPublication();
 if (new URLSearchParams(location.search).get('admin') === '1' && !isAdmin()) {
   setTimeout(function () {
