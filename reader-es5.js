@@ -1015,21 +1015,34 @@ var scan = el('scan');
 var viewport = el('viewport');
 var mark = el('highlight');
 var numbers = new Intl.NumberFormat('ar');
-var webpSupported = true;
+var webpSupported = function () {
+  try {
+    var c = document.createElement('canvas');
+    return Boolean(c.toDataURL && c.toDataURL('image/webp').indexOf('data:image/webp') === 0);
+  } catch (_unused) {
+    return true;
+  }
+}();
 (function detectWebP() {
+  if (!webpSupported) return;
   var img = new Image();
   img.onload = function () {
-    webpSupported = img.width === 1 && img.height === 1;
-    if (!webpSupported && issue) {
-      buildSectionList();
-      jump(current, true);
+    var supported = img.width === 1 && img.height === 1;
+    if (!supported && webpSupported) {
+      webpSupported = false;
+      if (issue) {
+        buildSectionList();
+        jump(current, true);
+      }
     }
   };
   img.onerror = function () {
-    webpSupported = false;
-    if (issue) {
-      buildSectionList();
-      jump(current, true);
+    if (webpSupported) {
+      webpSupported = false;
+      if (issue) {
+        buildSectionList();
+        jump(current, true);
+      }
     }
   };
   img.src = 'data:image/webp;base64,UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=';
@@ -1204,7 +1217,11 @@ function render(index) {
   el('prev').disabled = index === 0;
   el('next').disabled = index === issue.sections.length - 1;
   updateZoomButton(section);
-  if (!arguments[1]) saveUserProgress(index);
+  if (!arguments[1]) {
+    try {
+      saveUserProgress(index);
+    } catch (_unused2) {}
+  }
   scan.alt = 'صفحة من ' + el('publication').textContent + '، موضع ' + section.title;
   var targetImg = resolveImageUrl(section.image);
   if (scan.getAttribute('src') !== targetImg) {
@@ -1213,6 +1230,7 @@ function render(index) {
     mini.hidden = true;
     el('scanStatus').textContent = 'تحميل الصفحة…';
     scan.src = targetImg;
+    if (scan.complete && scan.naturalWidth) scan.onload();
   } else {
     frame();
     pulse();
@@ -1429,6 +1447,11 @@ function buildSectionList() {
   var listEl = el('section-list');
   if (!listEl || !issue) return;
   listEl.replaceChildren();
+  if (!webpSupported) {
+    listEl.hidden = true;
+    return;
+  }
+  listEl.hidden = false;
   var admin = isAdmin();
   issue.sections.forEach(function (s, i) {
     var row = document.createElement('div');
@@ -2327,7 +2350,7 @@ function loadLocalProgress(username) {
   if (!username) return {};
   try {
     return JSON.parse(localStorage.getItem('waraq_progress_' + username) || '{}');
-  } catch (_unused2) {
+  } catch (_unused4) {
     return {};
   }
 }
@@ -2335,7 +2358,7 @@ function saveLocalProgress(username, map) {
   if (!username) return;
   try {
     localStorage.setItem('waraq_progress_' + username, JSON.stringify(map));
-  } catch (_unused3) {}
+  } catch (_unused5) {}
 }
 function updateUserBarUI() {
   var btn = el('user-btn');
@@ -2431,7 +2454,7 @@ function _applyProgressRows() {
               visited = [];
               try {
                 visited = JSON.parse(r.visited_pages || '[]');
-              } catch (_unused8) {}
+              } catch (_unused0) {}
               userProgress[progressKey(r.pub, r.issue_num)] = {
                 pageIndex: Number(r.page_index) || 0,
                 visited: Array.isArray(visited) ? visited : [],
@@ -3073,7 +3096,7 @@ function _openAdminUsersProgress() {
                         try {
                           arr = JSON.parse(it.visited_pages || '[]');
                           if (Array.isArray(arr)) visitedCount = arr.length;
-                        } catch (_unused1) {}
+                        } catch (_unused11) {}
                         chip = document.createElement('span');
                         chip.className = 'admin-prog-chip' + (it.is_completed ? ' done' : '');
                         chip.textContent = `${it.is_completed ? '✓' : '📖'} ${titleFor(it.pub, it.issue_num)} (ص ${Number(it.page_index) + 1} · ${visitedCount} صفحة)`;

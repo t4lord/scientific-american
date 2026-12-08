@@ -10,21 +10,34 @@ const viewport = el('viewport');
 const mark = el('highlight');
 const numbers = new Intl.NumberFormat('ar');
 
-let webpSupported = true;
+let webpSupported = (() => {
+  try {
+    const c = document.createElement('canvas');
+    return Boolean(c.toDataURL && c.toDataURL('image/webp').indexOf('data:image/webp') === 0);
+  } catch {
+    return true;
+  }
+})();
 (function detectWebP() {
+  if (!webpSupported) return;
   const img = new Image();
   img.onload = () => {
-    webpSupported = img.width === 1 && img.height === 1;
-    if (!webpSupported && issue) {
-      buildSectionList();
-      jump(current, true);
+    const supported = img.width === 1 && img.height === 1;
+    if (!supported && webpSupported) {
+      webpSupported = false;
+      if (issue) {
+        buildSectionList();
+        jump(current, true);
+      }
     }
   };
   img.onerror = () => {
-    webpSupported = false;
-    if (issue) {
-      buildSectionList();
-      jump(current, true);
+    if (webpSupported) {
+      webpSupported = false;
+      if (issue) {
+        buildSectionList();
+        jump(current, true);
+      }
     }
   };
   img.src = 'data:image/webp;base64,UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=';
@@ -224,7 +237,9 @@ function render(index) {
   el('prev').disabled = index === 0;
   el('next').disabled = index === issue.sections.length - 1;
   updateZoomButton(section);
-  if (!arguments[1]) saveUserProgress(index);
+  if (!arguments[1]) {
+    try { saveUserProgress(index); } catch {}
+  }
 
   scan.alt = 'صفحة من ' + el('publication').textContent + '، موضع ' + section.title;
   const targetImg = resolveImageUrl(section.image);
@@ -234,6 +249,7 @@ function render(index) {
     mini.hidden = true;
     el('scanStatus').textContent = 'تحميل الصفحة…';
     scan.src = targetImg;
+    if (scan.complete && scan.naturalWidth) scan.onload();
   } else {
     frame();
     pulse();
@@ -361,6 +377,11 @@ function buildSectionList() {
   const listEl = el('section-list');
   if (!listEl || !issue) return;
   listEl.replaceChildren();
+  if (!webpSupported) {
+    listEl.hidden = true;
+    return;
+  }
+  listEl.hidden = false;
   const admin = isAdmin();
   issue.sections.forEach((s, i) => {
     const row = document.createElement('div');
