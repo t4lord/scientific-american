@@ -209,6 +209,10 @@ body {
   margin-top: 8px;
 }
 
+.admin-tools[hidden] {
+  display: none;
+}
+
 .admin-tool-btn {
   flex: 1 1 auto;
   font: inherit;

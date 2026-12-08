@@ -196,6 +196,9 @@ function updateAdminButton() {
   if (el('admin-tools')) {
     el('admin-tools').hidden = !active;
   }
+  if (el('admin-users-quick')) {
+    el('admin-users-quick').hidden = !active;
+  }
   if (!active && el('copy-editor-wrap') && !el('copy-editor-wrap').hidden) {
     el('copy-editor-wrap').hidden = true;
     el('copy').hidden = false;
@@ -1189,6 +1192,18 @@ async function initUserBar() {
 
   el('admin-users-btn').onclick = openAdminUsersProgress;
   el('admin-pin-btn').onclick = changeAdminPin;
+
+  const toolActions = document.querySelector('.tool-actions');
+  if (toolActions && !el('admin-users-quick')) {
+    const quickBtn = document.createElement('button');
+    quickBtn.type = 'button';
+    quickBtn.id = 'admin-users-quick';
+    quickBtn.className = 'admin-btn';
+    quickBtn.textContent = '👥 المستخدمون';
+    quickBtn.hidden = !isAdmin();
+    quickBtn.onclick = openAdminUsersProgress;
+    toolActions.prepend(quickBtn);
+  }
 
   el('user-btn').onclick = () => {
     const panel = el('user-panel');
