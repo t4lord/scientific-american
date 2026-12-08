@@ -30,9 +30,11 @@ let userProgress = {};
 let saveProgressTimer = null;
 let allUsers = [];
 let zoomedIn = false;
+let adminEditMode = false;
 let lensActive = false;
 const LENS_ZOOM = 2.5;
-const LENS_SIZE = 190;
+const LENS_W = 320;
+const LENS_H = 200;
 let request = 0;
 let wheelSum = 0;
 let lastWheel = 0;
@@ -201,11 +203,12 @@ function updateAdminButton() {
   const btn = el('admin-toggle');
   if (!btn) return;
   const active = isAdmin();
+  if (!active) adminEditMode = false;
   btn.hidden = !adminPin;
   btn.setAttribute('aria-pressed', String(active));
   btn.textContent = 'خروج الإدارة';
   if (el('admin-text-bar')) {
-    el('admin-text-bar').hidden = !(active && issue && Boolean(issue.sections[current]?.id));
+    el('admin-text-bar').hidden = !(active && adminEditMode && issue && Boolean(issue.sections[current]?.id));
   }
   if (el('admin-tools')) {
     el('admin-tools').hidden = !active;
@@ -213,7 +216,11 @@ function updateAdminButton() {
   if (el('admin-users-quick')) {
     el('admin-users-quick').hidden = !active;
   }
-  if (!active && el('copy-editor-wrap') && !el('copy-editor-wrap').hidden) {
+  if (el('admin-edit-btn')) {
+    el('admin-edit-btn').hidden = !active;
+    el('admin-edit-btn').setAttribute('aria-pressed', String(adminEditMode));
+  }
+  if ((!active || !adminEditMode) && el('copy-editor-wrap') && !el('copy-editor-wrap').hidden) {
     el('copy-editor-wrap').hidden = true;
     el('copy').hidden = false;
   }
@@ -325,7 +332,7 @@ function buildSectionList() {
     b.append(img, num);
     row.append(b);
 
-    if (admin && s.id) {
+    if (admin && adminEditMode && s.id) {
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'section-del';
@@ -518,13 +525,14 @@ function updateMagnifier(clientX, clientY) {
   }
   const relX = clientX - imgRect.left;
   const relY = clientY - imgRect.top;
-  const radius = LENS_SIZE / 2;
+  const halfW = LENS_W / 2;
+  const halfH = LENS_H / 2;
   lensEl.hidden = false;
   lensEl.style.backgroundImage = `url("${scan.src}")`;
   lensEl.style.backgroundSize = `${imgRect.width * LENS_ZOOM}px ${imgRect.height * LENS_ZOOM}px`;
-  lensEl.style.backgroundPosition = `${-(relX * LENS_ZOOM - radius)}px ${-(relY * LENS_ZOOM - radius)}px`;
-  lensEl.style.left = `${clientX - vpRect.left - radius}px`;
-  lensEl.style.top = `${clientY - vpRect.top - radius}px`;
+  lensEl.style.backgroundPosition = `${-(relX * LENS_ZOOM - halfW)}px ${-(relY * LENS_ZOOM - halfH)}px`;
+  lensEl.style.left = `${clientX - vpRect.left - halfW}px`;
+  lensEl.style.top = `${clientY - vpRect.top - halfH}px`;
 }
 
 viewport.addEventListener('mousemove', e => {
@@ -1318,6 +1326,22 @@ async function initUserBar() {
 
   const toolActions = document.querySelector('.tool-actions');
   if (toolActions && !el('admin-users-quick')) {
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.id = 'admin-edit-btn';
+    editBtn.className = 'admin-btn';
+    editBtn.textContent = '✏️';
+    editBtn.title = 'تعديل وحذف الصفحات';
+    editBtn.setAttribute('aria-label', 'تعديل وحذف الصفحات');
+    editBtn.setAttribute('aria-pressed', String(adminEditMode));
+    editBtn.hidden = !isAdmin();
+    editBtn.onclick = () => {
+      adminEditMode = !adminEditMode;
+      updateAdminButton();
+      buildSectionList();
+    };
+    toolActions.prepend(editBtn);
+
     const quickBtn = document.createElement('button');
     quickBtn.type = 'button';
     quickBtn.id = 'admin-users-quick';

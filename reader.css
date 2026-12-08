@@ -296,9 +296,9 @@ body {
 
 .magnifier-lens {
   position: absolute;
-  width: 190px;
-  height: 190px;
-  border-radius: 50%;
+  width: 320px;
+  height: 200px;
+  border-radius: 10px;
   border: 2px solid var(--gold);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.48), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
   background-repeat: no-repeat;
