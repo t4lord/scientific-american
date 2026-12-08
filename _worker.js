@@ -128,15 +128,29 @@ async function hashAdminPin(pin) {
 
 async function isAuthorized(request, env, bodyPin) {
   const provided = bodyPin !== undefined ? String(bodyPin) : (request.headers.get('X-Admin-Pin') || '');
-  if (!provided) return false;
-  const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'admin_pin_hash'")
-    .first()
-    .catch(() => null);
-  if (row && row.value) {
-    return (await hashAdminPin(provided)) === row.value;
+  if (provided) {
+    const row = await env.DB.prepare("SELECT value FROM app_settings WHERE key = 'admin_pin_hash'")
+      .first()
+      .catch(() => null);
+    if (row && row.value) {
+      if ((await hashAdminPin(provided)) === row.value) return true;
+    } else {
+      const expected = env.ADMIN_PIN ? String(env.ADMIN_PIN) : '';
+      if (Boolean(expected) && provided === expected) return true;
+    }
   }
-  const expected = env.ADMIN_PIN ? String(env.ADMIN_PIN) : '';
-  return Boolean(expected) && provided === expected;
+  const hdrUser = String(request.headers.get('X-User-Name') || '').trim().slice(0, 32);
+  const hdrPin = normalizeDigits(request.headers.get('X-User-Pin') || '').trim();
+  if (hdrUser && /^\d{4}$/.test(hdrPin)) {
+    const user = await env.DB.prepare('SELECT pin_hash, role FROM users WHERE username = ?')
+      .bind(hdrUser)
+      .first()
+      .catch(() => null);
+    if (user && user.role === 'admin' && user.pin_hash === (await hashUserPin(hdrUser, hdrPin))) {
+      return true;
+    }
+  }
+  return false;
 }
 
 export default {
@@ -203,6 +217,38 @@ export default {
         users: usersRes.results || [],
         progress: progRes.results || []
       });
+    }
+
+    if (url.pathname === '/api/admin/user-role' && request.method === 'POST') {
+      if (!(await isAuthorized(request, env))) {
+        return json({ ok: false, error: 'غير مصرح' }, 401);
+      }
+      const body = await request.json().catch(() => ({}));
+      const username = String(body.username || '').trim().slice(0, 32);
+      const role = body.role === 'admin' ? 'admin' : body.role === 'user' ? 'user' : null;
+      if (!username || !role) {
+        return json({ ok: false, error: 'بيانات غير صالحة' }, 400);
+      }
+      const res = await env.DB.prepare('UPDATE users SET role = ? WHERE username = ?')
+        .bind(role, username)
+        .run();
+      return json({ ok: true, username, role, changes: res.meta?.changes ?? 0 });
+    }
+
+    if (url.pathname === '/api/admin/delete-user' && request.method === 'POST') {
+      if (!(await isAuthorized(request, env))) {
+        return json({ ok: false, error: 'غير مصرح' }, 401);
+      }
+      const body = await request.json().catch(() => ({}));
+      const username = String(body.username || '').trim().slice(0, 32);
+      if (!username) {
+        return json({ ok: false, error: 'بيانات غير صالحة' }, 400);
+      }
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM reading_progress WHERE username = ?').bind(username),
+        env.DB.prepare('DELETE FROM users WHERE username = ?').bind(username)
+      ]);
+      return json({ ok: true, username });
     }
 
     if (url.pathname === '/api/delete-section' && request.method === 'POST') {
@@ -316,12 +362,16 @@ export default {
       if (!username) return json({ ok: false, error: 'Missing user' }, 400);
       const auth = await verifyUserPin(env, username, rawPin);
       if (!auth.ok) return json({ ok: false, error: auth.error }, auth.status);
+      const userRow = await env.DB.prepare('SELECT role FROM users WHERE username = ?')
+        .bind(username)
+        .first()
+        .catch(() => null);
       const { results } = await env.DB.prepare(
         'SELECT pub, issue_num, page_index, visited_pages, is_completed, completed_at, updated_at FROM reading_progress WHERE username = ?'
       )
         .bind(username)
         .all();
-      return json({ ok: true, progress: results || [] });
+      return json({ ok: true, role: userRow?.role || 'user', progress: results || [] });
     }
 
     if (url.pathname === '/api/progress' && request.method === 'POST') {

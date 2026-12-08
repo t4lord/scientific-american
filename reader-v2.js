@@ -17,11 +17,14 @@ let currentIssueNum = 1;
 let adminPin = sessionStorage.getItem('waraq_admin_pin') || '';
 let currentUser = localStorage.getItem('waraq_user') || '';
 let currentUserPin = localStorage.getItem('waraq_user_pin') || '';
+let currentUserRole = localStorage.getItem('waraq_user_role') || 'user';
 if (currentUser && !/^\d{4}$/.test(currentUserPin)) {
   currentUser = '';
   currentUserPin = '';
+  currentUserRole = 'user';
   localStorage.removeItem('waraq_user');
   localStorage.removeItem('waraq_user_pin');
+  localStorage.removeItem('waraq_user_role');
 }
 let userProgress = {};
 let saveProgressTimer = null;
@@ -181,7 +184,17 @@ function render(index) {
 }
 
 function isAdmin() {
-  return Boolean(adminPin);
+  return Boolean(adminPin) || (Boolean(currentUser) && currentUserRole === 'admin');
+}
+
+function adminHeaders(extra = {}) {
+  const h = { ...extra };
+  if (adminPin) h['X-Admin-Pin'] = adminPin;
+  if (currentUser && currentUserPin) {
+    h['X-User-Name'] = currentUser;
+    h['X-User-Pin'] = currentUserPin;
+  }
+  return h;
 }
 
 function updateAdminButton() {
@@ -212,10 +225,7 @@ async function saveSectionText(newText) {
   try {
     const res = await fetch('/api/update-section', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Admin-Pin': adminPin
-      },
+      headers: adminHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ id: sec.id, pub: currentPub, text: newText })
     });
     const data = await res.json().catch(() => ({}));
@@ -250,10 +260,7 @@ async function deleteSection(index) {
   try {
     const res = await fetch('/api/delete-section', {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'X-Admin-Pin': adminPin
-      },
+      headers: adminHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ id: sec.id, pub: currentPub, issue: currentIssueNum })
     });
     const data = await res.json().catch(() => ({}));
@@ -961,8 +968,10 @@ async function loginUser(username, pin) {
     }
     currentUser = clean;
     currentUserPin = cleanPin;
+    currentUserRole = data.role === 'admin' ? 'admin' : 'user';
     localStorage.setItem('waraq_user', clean);
     localStorage.setItem('waraq_user_pin', cleanPin);
+    localStorage.setItem('waraq_user_role', currentUserRole);
     userProgress = loadLocalProgress(clean);
     await applyProgressRows(data.progress);
     if (!allUsers.includes(clean)) allUsers.unshift(clean);
@@ -975,6 +984,8 @@ async function loginUser(username, pin) {
   if (el('user-name-input')) el('user-name-input').value = '';
   if (el('user-pin-input')) el('user-pin-input').value = '';
   updateUserBarUI();
+  updateAdminButton();
+  buildSectionList();
   const panel = el('user-panel');
   if (panel) panel.hidden = true;
   selectPublication();
@@ -983,11 +994,15 @@ async function loginUser(username, pin) {
 function logoutUser() {
   currentUser = '';
   currentUserPin = '';
+  currentUserRole = 'user';
   userProgress = {};
   localStorage.removeItem('waraq_user');
   localStorage.removeItem('waraq_user_pin');
+  localStorage.removeItem('waraq_user_role');
   showUserError('');
   updateUserBarUI();
+  updateAdminButton();
+  buildSectionList();
   const panel = el('user-panel');
   if (panel) panel.hidden = true;
   selectPublication();
@@ -1034,7 +1049,7 @@ async function changeAdminPin() {
   try {
     const res = await fetch('/api/admin/change-pin', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: adminHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ currentPin: adminPin, newPin: cleanNew })
     });
     const data = await res.json().catch(() => ({}));
@@ -1076,7 +1091,7 @@ async function openAdminUsersProgress() {
 
   try {
     const res = await fetch('/api/admin/users-progress', {
-      headers: { 'X-Admin-Pin': adminPin }
+      headers: adminHeaders()
     });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) {
@@ -1121,11 +1136,65 @@ async function openAdminUsersProgress() {
       const head = document.createElement('div');
       head.className = 'admin-user-head';
       const nameSpan = document.createElement('strong');
-      nameSpan.textContent = `${u.username}${u.role === 'admin' ? ' (مدير)' : ''}`;
+      nameSpan.textContent = `${u.username}${u.role === 'admin' ? ' (مدير)' : ' (مستخدم)'}`;
       const statSpan = document.createElement('span');
       statSpan.textContent = `${completedCount} / ${TIMELINE.length} مكتمل`;
       head.append(nameSpan, statSpan);
       card.append(head);
+
+      const actions = document.createElement('div');
+      actions.className = 'admin-user-actions';
+      const roleBtn = document.createElement('button');
+      roleBtn.type = 'button';
+      roleBtn.className = 'admin-action-btn';
+      const nextRole = u.role === 'admin' ? 'user' : 'admin';
+      roleBtn.textContent = u.role === 'admin' ? '👤 جعله مستخدم عادي' : '⭐ ترقية لمدير';
+      roleBtn.onclick = async () => {
+        const r = await fetch('/api/admin/user-role', {
+          method: 'POST',
+          headers: adminHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ username: u.username, role: nextRole })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) {
+          alert(d.error || 'تعذر تغيير الصلاحية.');
+          return;
+        }
+        if (u.username === currentUser) {
+          currentUserRole = nextRole;
+          localStorage.setItem('waraq_user_role', nextRole);
+          updateAdminButton();
+          buildSectionList();
+        }
+        openAdminUsersProgress();
+      };
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'admin-action-btn danger';
+      delBtn.textContent = '🗑️ حذف';
+      delBtn.onclick = async () => {
+        if (!confirm(`هل تريد حذف المستخدم "${u.username}" وجميع بيانات تقدمه نهائياً؟`)) return;
+        const r = await fetch('/api/admin/delete-user', {
+          method: 'POST',
+          headers: adminHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ username: u.username })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok || !d.ok) {
+          alert(d.error || 'تعذر حذف المستخدم.');
+          return;
+        }
+        allUsers = allUsers.filter(name => name !== u.username);
+        renderUserChips();
+        if (u.username === currentUser) {
+          logoutUser();
+        }
+        openAdminUsersProgress();
+      };
+
+      actions.append(roleBtn, delBtn);
+      card.append(actions);
 
       const list = document.createElement('div');
       list.className = 'admin-user-items';
@@ -1246,8 +1315,12 @@ async function initUserBar() {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {
+        currentUserRole = data.role === 'admin' ? 'admin' : 'user';
+        localStorage.setItem('waraq_user_role', currentUserRole);
         await applyProgressRows(data.progress);
         updateUserBarUI();
+        updateAdminButton();
+        buildSectionList();
         selectPublication();
       } else if (res.status === 401) {
         logoutUser();

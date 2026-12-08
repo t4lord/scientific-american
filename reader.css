@@ -292,6 +292,30 @@ body {
   font-size: 0.9rem;
 }
 
+.admin-user-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.admin-action-btn {
+  font: inherit;
+  font-size: 0.74rem;
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--gold);
+  background: rgba(203, 161, 79, 0.14);
+  color: #ffe4a9;
+  cursor: pointer;
+}
+
+.admin-action-btn.danger {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.18);
+  color: #fecaca;
+}
+
 .admin-user-items {
   display: flex;
   flex-wrap: wrap;
