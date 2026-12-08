@@ -12,9 +12,13 @@ const numbers = new Intl.NumberFormat('ar');
 
 let issue = null;
 let current = 0;
-let currentPub = 'science';
+let currentPub = 'qafilah';
 let currentIssueNum = 1;
 let adminPin = sessionStorage.getItem('waraq_admin_pin') || '';
+let currentUser = localStorage.getItem('waraq_user') || '';
+let userProgress = {};
+let saveProgressTimer = null;
+let allUsers = [];
 let zoomedIn = false;
 let request = 0;
 let wheelSum = 0;
@@ -150,10 +154,11 @@ function render(index) {
   el('copy').parentElement.scrollTop = 0;
   const pageInfo = section.page ? ' · ص ' + numbers.format(section.page) : '';
   el('position').textContent =
-    'المقطع ' + numbers.format(index + 1) + ' من ' + numbers.format(issue.sections.length) + pageInfo;
+    'صفحة ' + numbers.format(index + 1) + ' من ' + numbers.format(issue.sections.length) + pageInfo;
   el('prev').disabled = index === 0;
   el('next').disabled = index === issue.sections.length - 1;
   updateZoomButton(section);
+  if (!arguments[1]) saveUserProgress(index);
 
   scan.alt = 'صفحة من ' + el('publication').textContent + '، موضع ' + section.title;
   if (scan.getAttribute('src') !== section.image) {
@@ -349,7 +354,9 @@ async function loadIssueFile(url, editionText, pub = 'science', issueNum = 1) {
     el('edition').textContent = editionText || ('مختارات من العدد الأول · ' + data.date);
     buildSectionList();
     if (data.sections.length > 0) {
-      render(0);
+      const saved = getSavedPage(pub, issueNum);
+      const startIdx = saved > 0 && saved < data.sections.length ? saved : 0;
+      render(startIdx, true);
     } else {
       el('headline').textContent = 'لا توجد مقالات في هذا العدد';
       el('scanStatus').textContent = '';
@@ -629,5 +636,213 @@ document.addEventListener('keydown', event => {
 });
 
 new ResizeObserver(frame).observe(viewport);
+
+function progressKey(pub, issueNum) {
+  return pub + ':' + issueNum;
+}
+
+function getSavedPage(pub, issueNum) {
+  if (!currentUser) return 0;
+  const val = userProgress[progressKey(pub, issueNum)];
+  return Number.isInteger(val) && val >= 0 ? val : 0;
+}
+
+function loadLocalProgress(username) {
+  if (!username) return {};
+  try {
+    return JSON.parse(localStorage.getItem('waraq_progress_' + username) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function saveLocalProgress(username, map) {
+  if (!username) return;
+  try {
+    localStorage.setItem('waraq_progress_' + username, JSON.stringify(map));
+  } catch {}
+}
+
+function updateUserBarUI() {
+  const btn = el('user-btn');
+  const note = el('user-progress-note');
+  const logoutBtn = el('user-logout-btn');
+  if (btn) {
+    btn.textContent = currentUser ? '👤 ' + currentUser : '👤 تسجيل مستخدم';
+    btn.classList.toggle('is-logged-in', Boolean(currentUser));
+  }
+  if (logoutBtn) logoutBtn.hidden = !currentUser;
+  if (note) {
+    if (!currentUser) {
+      note.textContent = 'اختر اسماً لحفظ تقدمك';
+    } else if (issue && issue.sections.length) {
+      note.textContent = 'محفوظ: ص ' + numbers.format(current + 1);
+    } else {
+      note.textContent = 'الحفظ التلقائي مفعّل';
+    }
+  }
+}
+
+function saveUserProgress(index) {
+  if (!currentUser || !issue) return;
+  const key = progressKey(currentPub, currentIssueNum);
+  userProgress[key] = index;
+  saveLocalProgress(currentUser, userProgress);
+  updateUserBarUI();
+
+  clearTimeout(saveProgressTimer);
+  const snapUser = currentUser;
+  const snapPub = currentPub;
+  const snapIssue = currentIssueNum;
+  saveProgressTimer = setTimeout(() => {
+    fetch('/api/progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        username: snapUser,
+        pub: snapPub,
+        issue: snapIssue,
+        pageIndex: index
+      })
+    }).catch(() => {});
+  }, 350);
+}
+
+async function applyProgressRows(rows) {
+  for (const r of rows || []) {
+    userProgress[progressKey(r.pub, r.issue_num)] = Number(r.page_index) || 0;
+  }
+  if (currentUser) saveLocalProgress(currentUser, userProgress);
+}
+
+async function loginUser(username) {
+  const clean = String(username || '').trim().slice(0, 32);
+  if (!clean) return;
+  currentUser = clean;
+  localStorage.setItem('waraq_user', clean);
+  userProgress = loadLocalProgress(clean);
+  updateUserBarUI();
+
+  try {
+    const res = await fetch('/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: clean })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      await applyProgressRows(data.progress);
+      if (!allUsers.includes(clean)) allUsers.unshift(clean);
+      renderUserChips();
+    }
+  } catch {}
+
+  if (issue && issue.sections.length) {
+    const saved = getSavedPage(currentPub, currentIssueNum);
+    if (saved >= 0 && saved < issue.sections.length && saved !== current) {
+      render(saved, true);
+    }
+  }
+  updateUserBarUI();
+  const panel = el('user-panel');
+  if (panel) panel.hidden = true;
+}
+
+function logoutUser() {
+  currentUser = '';
+  userProgress = {};
+  localStorage.removeItem('waraq_user');
+  updateUserBarUI();
+  const panel = el('user-panel');
+  if (panel) panel.hidden = true;
+}
+
+function renderUserChips() {
+  const chips = el('user-chips');
+  if (!chips) return;
+  chips.replaceChildren();
+  for (const u of allUsers) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'user-chip' + (u === currentUser ? ' active' : '');
+    b.textContent = u;
+    b.onclick = () => loginUser(u);
+    chips.append(b);
+  }
+}
+
+async function initUserBar() {
+  const head = document.querySelector('.sidebar-head');
+  if (!head || el('user-bar')) return;
+
+  const bar = document.createElement('div');
+  bar.id = 'user-bar';
+  bar.className = 'user-bar';
+  bar.innerHTML = `
+    <div class="user-bar-row">
+      <button type="button" id="user-btn" class="user-btn"></button>
+      <span id="user-progress-note" class="user-note"></span>
+    </div>
+    <div id="user-panel" class="user-panel" hidden>
+      <form id="user-form" class="user-form">
+        <input id="user-name-input" type="text" maxlength="32" placeholder="أدخل اسمك (جديد أو حالي)…" autocomplete="username">
+        <button type="submit">دخول</button>
+        <button type="button" id="user-logout-btn" class="user-logout" hidden>خروج</button>
+      </form>
+      <div id="user-chips" class="user-chips"></div>
+    </div>
+  `;
+  head.append(bar);
+
+  el('user-btn').onclick = () => {
+    const panel = el('user-panel');
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) el('user-name-input').focus();
+  };
+
+  el('user-form').onsubmit = e => {
+    e.preventDefault();
+    const val = el('user-name-input').value.trim();
+    if (val) {
+      el('user-name-input').value = '';
+      loginUser(val);
+    }
+  };
+
+  el('user-logout-btn').onclick = logoutUser;
+
+  if (currentUser) {
+    userProgress = loadLocalProgress(currentUser);
+  }
+  updateUserBarUI();
+
+  try {
+    const res = await fetch('/api/users');
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && Array.isArray(data.users)) {
+      allUsers = data.users;
+      renderUserChips();
+    }
+  } catch {}
+
+  if (currentUser) {
+    try {
+      const res = await fetch('/api/progress?user=' + encodeURIComponent(currentUser));
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        await applyProgressRows(data.progress);
+        if (issue && issue.sections.length) {
+          const saved = getSavedPage(currentPub, currentIssueNum);
+          if (saved > 0 && saved < issue.sections.length && current === 0) {
+            render(saved, true);
+          }
+        }
+        updateUserBarUI();
+      }
+    } catch {}
+  }
+}
+
+initUserBar();
 
 selectPublication();

@@ -128,6 +128,103 @@ body {
 
 #issue-select {
   font: inherit;
+}
+
+.user-bar {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #45605d;
+}
+
+.user-bar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.user-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border: 1px solid #597671;
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.user-btn.is-logged-in {
+  border-color: var(--gold);
+  color: #ffe4a9;
+}
+
+.user-note {
+  font-size: 0.78rem;
+  color: #b7c8c2;
+}
+
+.user-panel {
+  margin-top: 8px;
+  padding: 8px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid #45605d;
+  border-radius: 6px;
+}
+
+.user-form {
+  display: flex;
+  gap: 6px;
+}
+
+.user-form input {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.84rem;
+  padding: 5px 8px;
+  border-radius: 4px;
+  border: 1px solid #597671;
+  background: #fff;
+  color: var(--ink);
+}
+
+.user-form button {
+  font-size: 0.82rem;
+  padding: 5px 10px;
+  border-radius: 4px;
+  background: var(--gold);
+  color: #132b2a;
+  border: none;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.user-form button.user-logout {
+  background: #7f1d1d;
+  color: #fff;
+}
+
+.user-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 7px;
+}
+
+.user-chip {
+  font-size: 0.78rem;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #e6eee9;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.user-chip.active {
+  border-color: var(--gold);
+  color: #ffe4a9;
+}
   font-size: 0.82rem;
   background: rgba(255, 255, 255, 0.12);
   color: #ffe4a9;

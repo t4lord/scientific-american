@@ -189,6 +189,67 @@ export default {
       return json({ ok: true, seeded });
     }
 
+    if (url.pathname === '/api/users' && request.method === 'GET') {
+      const { results } = await env.DB.prepare(
+        'SELECT username FROM users ORDER BY created_at DESC LIMIT 50'
+      ).all();
+      return json({ ok: true, users: (results || []).map(r => r.username) });
+    }
+
+    if (url.pathname === '/api/login' && request.method === 'POST') {
+      const body = await request.json().catch(() => ({}));
+      const username = String(body.username || '').trim().slice(0, 32);
+      if (!username) {
+        return json({ ok: false, error: 'الرجاء إدخال اسم المستخدم' }, 400);
+      }
+      await env.DB.prepare('INSERT OR IGNORE INTO users (username) VALUES (?)')
+        .bind(username)
+        .run();
+      const { results } = await env.DB.prepare(
+        'SELECT pub, issue_num, page_index, updated_at FROM reading_progress WHERE username = ?'
+      )
+        .bind(username)
+        .all();
+      return json({ ok: true, username, progress: results || [] });
+    }
+
+    if (url.pathname === '/api/progress' && request.method === 'GET') {
+      const username = String(url.searchParams.get('user') || '').trim().slice(0, 32);
+      if (!username) return json({ ok: false, error: 'Missing user' }, 400);
+      const { results } = await env.DB.prepare(
+        'SELECT pub, issue_num, page_index, updated_at FROM reading_progress WHERE username = ?'
+      )
+        .bind(username)
+        .all();
+      return json({ ok: true, progress: results || [] });
+    }
+
+    if (url.pathname === '/api/progress' && request.method === 'POST') {
+      const body = await request.json().catch(() => ({}));
+      const username = String(body.username || '').trim().slice(0, 32);
+      const pub = String(body.pub || '');
+      const issueNum = Number(body.issue);
+      const pageIndex = Number(body.pageIndex);
+      if (
+        !username ||
+        !ALLOWED_PUBS.has(pub) ||
+        !Number.isInteger(issueNum) || issueNum < 1 ||
+        !Number.isInteger(pageIndex) || pageIndex < 0
+      ) {
+        return json({ ok: false, error: 'Invalid progress payload' }, 400);
+      }
+      await env.DB.batch([
+        env.DB.prepare('INSERT OR IGNORE INTO users (username) VALUES (?)').bind(username),
+        env.DB.prepare(
+          `INSERT INTO reading_progress (username, pub, issue_num, page_index, updated_at)
+           VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+           ON CONFLICT(username, pub, issue_num)
+           DO UPDATE SET page_index = excluded.page_index, updated_at = CURRENT_TIMESTAMP`
+        ).bind(username, pub, issueNum, pageIndex)
+      ]);
+      return json({ ok: true });
+    }
+
     return env.ASSETS.fetch(request);
   }
 };
