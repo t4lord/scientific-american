@@ -505,9 +505,10 @@ async function selectPublication() {
         const item = list.find(x => x.issue === Number(num)) || list[0];
         if (!item) return;
         issueSelect.value = String(item.issue);
-        const u = new URL(location.href);
-        u.searchParams.set('issue', String(item.issue));
-        history.replaceState(null, '', u);
+        const nextParams = new URLSearchParams(location.search);
+        nextParams.set('issue', String(item.issue));
+        const q = nextParams.toString();
+        history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
         loadIssueFile(
           item.file,
           item.label || ('العدد ' + numbers.format(item.issue) + ' · ' + item.date),

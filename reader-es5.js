@@ -178,6 +178,30 @@
       });
     };
   }
+  if (!Array.prototype.find) {
+    Array.prototype.find = function (predicate, thisArg) {
+      if (this == null) throw new TypeError("Array.prototype.find called on null or undefined");
+      if (typeof predicate !== "function") throw new TypeError("predicate must be a function");
+      var list = Object(this);
+      var length = list.length >>> 0;
+      for (var i = 0; i < length; i++) {
+        if (i in list && predicate.call(thisArg, list[i], i, list)) return list[i];
+      }
+      return undefined;
+    };
+  }
+  if (!Array.prototype.findIndex) {
+    Array.prototype.findIndex = function (predicate, thisArg) {
+      if (this == null) throw new TypeError("Array.prototype.findIndex called on null or undefined");
+      if (typeof predicate !== "function") throw new TypeError("predicate must be a function");
+      var list = Object(this);
+      var length = list.length >>> 0;
+      for (var i = 0; i < length; i++) {
+        if (i in list && predicate.call(thisArg, list[i], i, list)) return i;
+      }
+      return -1;
+    };
+  }
 })();
 
 /**
@@ -942,6 +966,7 @@ try {
   }
 }
 
+
 'use strict';
 
 function _regeneratorValues(e) { if (null != e) { var t = e["function" == typeof Symbol && Symbol.iterator || "@@iterator"], r = 0; if (t) return t.call(e); if ("function" == typeof e.next) return e; if (!isNaN(e.length)) return { next: function next() { return e && r >= e.length && (e = void 0), { value: e && e[r++], done: !e }; } }; } throw new TypeError(typeof e + " is not iterable"); }
@@ -1615,9 +1640,10 @@ function _selectPublication() {
             }) || list[0];
             if (!item) return;
             issueSelect.value = String(item.issue);
-            var u = new URL(location.href);
-            u.searchParams.set('issue', String(item.issue));
-            history.replaceState(null, '', u);
+            var nextParams = new URLSearchParams(location.search);
+            nextParams.set('issue', String(item.issue));
+            var q = nextParams.toString();
+            history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
             loadIssueFile(item.file, item.label || 'العدد ' + numbers.format(item.issue) + ' · ' + item.date, pub, item.issue);
           };
           issueSelect.onchange = function (e) {
