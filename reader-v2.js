@@ -152,7 +152,9 @@ function frame() {
     }
   }
 
-  scan.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
+  const tf = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
+  scan.style.webkitTransform = tf;
+  scan.style.transform = tf;
 
   const extentW = imageW * scale;
   const extentH = imageH * scale;

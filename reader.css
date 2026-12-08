@@ -58,7 +58,9 @@ body {
   left: 0;
   top: 0;
   max-width: none;
+  -webkit-transform-origin: 0 0;
   transform-origin: 0 0;
+  -webkit-transition: -webkit-transform 0.48s ease;
   transition: transform 0.48s ease;
   width: auto;
   height: auto;

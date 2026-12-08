@@ -1118,7 +1118,9 @@ function frame() {
       });
     }
   }
-  scan.style.transform = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
+  var tf = 'translate(' + x + 'px,' + y + 'px) scale(' + scale + ')';
+  scan.style.webkitTransform = tf;
+  scan.style.transform = tf;
   var extentW = imageW * scale;
   var extentH = imageH * scale;
   Object.assign(miniView.style, {
