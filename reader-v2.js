@@ -282,9 +282,10 @@ function buildSectionList() {
     const row = document.createElement('div');
     row.className = 'section-item';
 
+    const visited = getVisitedSet(currentPub, currentIssueNum);
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = 'section-nav thumb-card';
+    b.className = 'section-nav thumb-card' + (visited.has(i) ? ' is-visited' : '');
     b.title = s.title || ('صفحة ' + numbers.format(s.page || i + 1));
     if (i === current) b.setAttribute('aria-current', 'true');
     b.onclick = () => jump(i);
@@ -338,6 +339,13 @@ async function loadIssueFile(url, editionText, pub = 'science', issueNum = 1) {
   for (const key of ['prev', 'next', 'zoom']) {
     el(key).disabled = true;
   }
+  el('scanStatus').innerHTML = '';
+  const access = getItemAccess(pub, issueNum);
+  if (!access.unlocked) {
+    el('edition').textContent = editionText || '';
+    showLockedState(access);
+    return;
+  }
   el('scanStatus').textContent = 'تحميل العدد…';
 
   try {
@@ -357,6 +365,7 @@ async function loadIssueFile(url, editionText, pub = 'science', issueNum = 1) {
       const saved = getSavedPage(pub, issueNum);
       const startIdx = saved > 0 && saved < data.sections.length ? saved : 0;
       render(startIdx, true);
+      recordPageVisit(startIdx);
     } else {
       el('headline').textContent = 'لا توجد مقالات في هذا العدد';
       el('scanStatus').textContent = '';
@@ -637,14 +646,144 @@ document.addEventListener('keydown', event => {
 
 new ResizeObserver(frame).observe(viewport);
 
+const TIMELINE = [
+  { pub: 'qafilah', issue: 1, title: 'القافلة · المجلد ١ · العدد ١ (١٩٥٣)', href: 'index.html?issue=1' },
+  { pub: 'qafilah', issue: 2, title: 'القافلة · المجلد ١ · العدد ٢ (١٩٥٣)', href: 'index.html?issue=2' },
+  { pub: 'qafilah', issue: 3, title: 'القافلة · المجلد ١ · العدد ٣ (١٩٥٣)', href: 'index.html?issue=3' },
+  { pub: 'qafilah', issue: 4, title: 'القافلة · المجلد ١ · العدد ٥ (١٩٥٤)', href: 'index.html?issue=4' },
+  { pub: 'qafilah', issue: 5, title: 'القافلة · المجلد ١ · العدد ٦ (١٩٥٤)', href: 'index.html?issue=5' },
+  { pub: 'manhal', issue: 1, title: 'المنهل · المجلد ٢٦ · الجزء ١ (١٩٦٥)', href: 'manhal.html' },
+  { pub: 'darah', issue: 1, title: 'الدارة · السنة الأولى · العدد ١ (١٩٧٥)', href: 'darah.html' },
+  { pub: 'uloom', issue: 1, title: 'العلوم والتقنية · السنة الأولى · العدد ١ (١٩٨٧)', href: 'uloom.html' },
+  { pub: 'faisalsci', issue: 1, title: 'الفيصل العلمية · العدد ١ (٢٠٠٣)', href: 'faisalsci.html' }
+];
+
 function progressKey(pub, issueNum) {
   return pub + ':' + issueNum;
 }
 
+function getRecord(pub, issueNum) {
+  const raw = userProgress[progressKey(pub, issueNum)];
+  if (!raw) return { pageIndex: 0, visited: [], completed: false, completedAt: null };
+  if (typeof raw === 'number') return { pageIndex: raw, visited: [raw], completed: false, completedAt: null };
+  return {
+    pageIndex: Number(raw.pageIndex) || 0,
+    visited: Array.isArray(raw.visited) ? raw.visited : [],
+    completed: Boolean(raw.completed),
+    completedAt: raw.completedAt || null
+  };
+}
+
+function getVisitedSet(pub, issueNum) {
+  return new Set(getRecord(pub, issueNum).visited);
+}
+
 function getSavedPage(pub, issueNum) {
   if (!currentUser) return 0;
-  const val = userProgress[progressKey(pub, issueNum)];
-  return Number.isInteger(val) && val >= 0 ? val : 0;
+  return getRecord(pub, issueNum).pageIndex;
+}
+
+function nextDay9AM(isoStr) {
+  if (!isoStr) return new Date(0);
+  const d = new Date(isoStr);
+  if (isNaN(d.getTime())) return new Date(0);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 9, 0, 0, 0);
+}
+
+function getItemAccess(pub, issueNum) {
+  const idx = TIMELINE.findIndex(x => x.pub === pub && x.issue === issueNum);
+  if (idx <= 0) {
+    return { unlocked: true, completed: getRecord(pub, issueNum).completed };
+  }
+  if (!currentUser) {
+    return {
+      unlocked: false,
+      reason: 'سجّل اسم المستخدم أولاً لقراءة الأعداد بالتسلسل التاريخي.',
+      nextItem: TIMELINE[0]
+    };
+  }
+  for (let i = 0; i < idx; i++) {
+    const prev = TIMELINE[i];
+    const rec = getRecord(prev.pub, prev.issue);
+    if (!rec.completed) {
+      return {
+        unlocked: false,
+        reason: 'يجب إكمال قراءة «' + prev.title + '» أولاً.',
+        nextItem: prev
+      };
+    }
+  }
+  const prevItem = TIMELINE[idx - 1];
+  const prevRec = getRecord(prevItem.pub, prevItem.issue);
+  const unlockAt = nextDay9AM(prevRec.completedAt);
+  if (Date.now() < unlockAt.getTime()) {
+    const timeStr = unlockAt.toLocaleDateString('ar-SA', { weekday: 'long', month: 'long', day: 'numeric' });
+    return {
+      unlocked: false,
+      waiting: true,
+      unlockAt,
+      reason: 'أكملت العدد السابق! يُفتح هذا العدد في اليوم التالي الساعة ٩:٠٠ صباحاً (' + timeStr + ').',
+      nextItem: prevItem
+    };
+  }
+  return { unlocked: true, completed: getRecord(pub, issueNum).completed };
+}
+
+function showLockedState(access) {
+  const statusEl = el('scanStatus');
+  if (!statusEl) return;
+  statusEl.replaceChildren();
+  const box = document.createElement('div');
+  box.className = 'lock-card';
+  const icon = document.createElement('div');
+  icon.className = 'lock-icon';
+  icon.textContent = access.waiting ? '⏳' : '🔒';
+  const msg = document.createElement('p');
+  msg.textContent = access.reason;
+  box.append(icon, msg);
+  if (access.nextItem) {
+    const a = document.createElement('a');
+    a.className = 'lock-btn';
+    a.href = access.nextItem.href;
+    a.textContent = 'الانتقال إلى: ' + access.nextItem.title;
+    box.append(a);
+  }
+  statusEl.append(box);
+}
+
+function refreshAccessIndicators() {
+  // Update top <nav> magazine links
+  const pubMap = {
+    'index.html': 'qafilah',
+    'manhal.html': 'manhal',
+    'darah.html': 'darah',
+    'uloom.html': 'uloom',
+    'faisalsci.html': 'faisalsci'
+  };
+  document.querySelectorAll('.sidebar-head nav a').forEach(a => {
+    const href = a.getAttribute('href') || '';
+    const pub = pubMap[href];
+    if (!pub) return;
+    if (!a.dataset.baseTitle) a.dataset.baseTitle = a.textContent.trim();
+    const items = TIMELINE.filter(x => x.pub === pub);
+    const allDone = items.length > 0 && items.every(x => getRecord(x.pub, x.issue).completed);
+    const anyUnlocked = items.some(x => getItemAccess(x.pub, x.issue).unlocked);
+    a.classList.toggle('is-locked', !anyUnlocked);
+    a.classList.toggle('is-completed', allDone);
+    a.textContent = (allDone ? '✓ ' : (!anyUnlocked ? '🔒 ' : '')) + a.dataset.baseTitle;
+  });
+
+  // Update #issue-select options if present
+  const sel = el('issue-select');
+  if (sel) {
+    for (const opt of sel.options) {
+      if (!opt.dataset.baseLabel) opt.dataset.baseLabel = opt.textContent;
+      const num = Number(opt.value);
+      const acc = getItemAccess(currentPub, num);
+      const prefix = acc.completed ? '✓ ' : (acc.waiting ? '⏳ ' : (!acc.unlocked ? '🔒 ' : ''));
+      opt.textContent = prefix + opt.dataset.baseLabel;
+    }
+  }
 }
 
 function loadLocalProgress(username) {
@@ -674,43 +813,88 @@ function updateUserBarUI() {
   if (logoutBtn) logoutBtn.hidden = !currentUser;
   if (note) {
     if (!currentUser) {
-      note.textContent = 'اختر اسماً لحفظ تقدمك';
+      note.textContent = 'سجّل اسمك لحفظ التقدم';
     } else if (issue && issue.sections.length) {
-      note.textContent = 'محفوظ: ص ' + numbers.format(current + 1);
+      const rec = getRecord(currentPub, currentIssueNum);
+      note.textContent = rec.completed
+        ? '✓ مقروء بالكامل'
+        : 'مقروء ' + numbers.format(rec.visited.length) + ' / ' + numbers.format(issue.sections.length);
     } else {
-      note.textContent = 'الحفظ التلقائي مفعّل';
+      note.textContent = 'التسلسل التاريخي مفعّل';
     }
   }
+  refreshAccessIndicators();
 }
 
-function saveUserProgress(index) {
-  if (!currentUser || !issue) return;
-  const key = progressKey(currentPub, currentIssueNum);
-  userProgress[key] = index;
-  saveLocalProgress(currentUser, userProgress);
-  updateUserBarUI();
-
-  clearTimeout(saveProgressTimer);
-  const snapUser = currentUser;
-  const snapPub = currentPub;
-  const snapIssue = currentIssueNum;
-  saveProgressTimer = setTimeout(() => {
+function syncProgressToServer(pub, issueNum, rec, immediate) {
+  if (!currentUser) return;
+  const send = () => {
     fetch('/api/progress', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        username: snapUser,
-        pub: snapPub,
-        issue: snapIssue,
-        pageIndex: index
+        username: currentUser,
+        pub,
+        issue: issueNum,
+        pageIndex: rec.pageIndex,
+        visitedPages: rec.visited,
+        isCompleted: rec.completed,
+        completedAt: rec.completedAt
       })
     }).catch(() => {});
-  }, 350);
+  };
+  clearTimeout(saveProgressTimer);
+  if (immediate) send();
+  else saveProgressTimer = setTimeout(send, 350);
+}
+
+function recordPageVisit(index) {
+  if (!currentUser || !issue || !issue.sections.length) return false;
+  const key = progressKey(currentPub, currentIssueNum);
+  const rec = getRecord(currentPub, currentIssueNum);
+  const set = new Set(rec.visited);
+  set.add(index);
+  rec.visited = Array.from(set).sort((a, b) => a - b);
+  rec.pageIndex = index;
+
+  const list = el('section-list');
+  const thumb = list?.querySelectorAll('.section-nav')[index];
+  if (thumb) thumb.classList.add('is-visited');
+
+  let justCompleted = false;
+  if (!rec.completed && rec.visited.length >= issue.sections.length) {
+    rec.completed = true;
+    rec.completedAt = rec.completedAt || new Date().toISOString();
+    justCompleted = true;
+  }
+
+  userProgress[key] = rec;
+  saveLocalProgress(currentUser, userProgress);
+  updateUserBarUI();
+  syncProgressToServer(currentPub, currentIssueNum, rec, justCompleted);
+
+  if (justCompleted) {
+    el('scanStatus').textContent = '✓ أتممت قراءة هذا العدد! يُفتح العدد التالي غداً الساعة ٩:٠٠ صباحاً.';
+  }
+  return justCompleted;
+}
+
+function saveUserProgress(index) {
+  recordPageVisit(index);
 }
 
 async function applyProgressRows(rows) {
   for (const r of rows || []) {
-    userProgress[progressKey(r.pub, r.issue_num)] = Number(r.page_index) || 0;
+    let visited = [];
+    try {
+      visited = JSON.parse(r.visited_pages || '[]');
+    } catch {}
+    userProgress[progressKey(r.pub, r.issue_num)] = {
+      pageIndex: Number(r.page_index) || 0,
+      visited: Array.isArray(visited) ? visited : [],
+      completed: Boolean(r.is_completed),
+      completedAt: r.completed_at || null
+    };
   }
   if (currentUser) saveLocalProgress(currentUser, userProgress);
 }
@@ -737,15 +921,10 @@ async function loginUser(username) {
     }
   } catch {}
 
-  if (issue && issue.sections.length) {
-    const saved = getSavedPage(currentPub, currentIssueNum);
-    if (saved >= 0 && saved < issue.sections.length && saved !== current) {
-      render(saved, true);
-    }
-  }
   updateUserBarUI();
   const panel = el('user-panel');
   if (panel) panel.hidden = true;
+  selectPublication();
 }
 
 function logoutUser() {
@@ -755,6 +934,7 @@ function logoutUser() {
   updateUserBarUI();
   const panel = el('user-panel');
   if (panel) panel.hidden = true;
+  selectPublication();
 }
 
 function renderUserChips() {
@@ -831,18 +1011,12 @@ async function initUserBar() {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {
         await applyProgressRows(data.progress);
-        if (issue && issue.sections.length) {
-          const saved = getSavedPage(currentPub, currentIssueNum);
-          if (saved > 0 && saved < issue.sections.length && current === 0) {
-            render(saved, true);
-          }
-        }
         updateUserBarUI();
+        selectPublication();
       }
     } catch {}
   }
 }
 
 initUserBar();
-
 selectPublication();

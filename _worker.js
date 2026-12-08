@@ -206,7 +206,7 @@ export default {
         .bind(username)
         .run();
       const { results } = await env.DB.prepare(
-        'SELECT pub, issue_num, page_index, updated_at FROM reading_progress WHERE username = ?'
+        'SELECT pub, issue_num, page_index, visited_pages, is_completed, completed_at, updated_at FROM reading_progress WHERE username = ?'
       )
         .bind(username)
         .all();
@@ -217,7 +217,7 @@ export default {
       const username = String(url.searchParams.get('user') || '').trim().slice(0, 32);
       if (!username) return json({ ok: false, error: 'Missing user' }, 400);
       const { results } = await env.DB.prepare(
-        'SELECT pub, issue_num, page_index, updated_at FROM reading_progress WHERE username = ?'
+        'SELECT pub, issue_num, page_index, visited_pages, is_completed, completed_at, updated_at FROM reading_progress WHERE username = ?'
       )
         .bind(username)
         .all();
@@ -230,6 +230,11 @@ export default {
       const pub = String(body.pub || '');
       const issueNum = Number(body.issue);
       const pageIndex = Number(body.pageIndex);
+      const visitedPages = Array.isArray(body.visitedPages)
+        ? JSON.stringify(body.visitedPages.filter(n => Number.isInteger(n) && n >= 0).slice(0, 500))
+        : '[]';
+      const isCompleted = body.isCompleted ? 1 : 0;
+      const completedAt = isCompleted ? (typeof body.completedAt === 'string' && body.completedAt ? body.completedAt : new Date().toISOString()) : null;
       if (
         !username ||
         !ALLOWED_PUBS.has(pub) ||
@@ -241,11 +246,16 @@ export default {
       await env.DB.batch([
         env.DB.prepare('INSERT OR IGNORE INTO users (username) VALUES (?)').bind(username),
         env.DB.prepare(
-          `INSERT INTO reading_progress (username, pub, issue_num, page_index, updated_at)
-           VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+          `INSERT INTO reading_progress (username, pub, issue_num, page_index, visited_pages, is_completed, completed_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
            ON CONFLICT(username, pub, issue_num)
-           DO UPDATE SET page_index = excluded.page_index, updated_at = CURRENT_TIMESTAMP`
-        ).bind(username, pub, issueNum, pageIndex)
+           DO UPDATE SET
+             page_index = excluded.page_index,
+             visited_pages = excluded.visited_pages,
+             is_completed = CASE WHEN reading_progress.is_completed = 1 THEN 1 ELSE excluded.is_completed END,
+             completed_at = COALESCE(reading_progress.completed_at, excluded.completed_at),
+             updated_at = CURRENT_TIMESTAMP`
+        ).bind(username, pub, issueNum, pageIndex, visitedPages, isCompleted, completedAt)
       ]);
       return json({ ok: true });
     }
