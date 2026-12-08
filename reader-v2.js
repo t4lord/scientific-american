@@ -836,15 +836,15 @@ document.addEventListener('keydown', event => {
 new ResizeObserver(frame).observe(viewport);
 
 const TIMELINE = [
-  { pub: 'qafilah', issue: 1, title: 'القافلة · المجلد ١ · العدد ١ (١٩٥٣)', href: 'index.html?issue=1' },
-  { pub: 'qafilah', issue: 2, title: 'القافلة · المجلد ١ · العدد ٢ (١٩٥٣)', href: 'index.html?issue=2' },
-  { pub: 'qafilah', issue: 3, title: 'القافلة · المجلد ١ · العدد ٣ (١٩٥٣)', href: 'index.html?issue=3' },
-  { pub: 'qafilah', issue: 4, title: 'القافلة · المجلد ١ · العدد ٥ (١٩٥٤)', href: 'index.html?issue=4' },
-  { pub: 'qafilah', issue: 5, title: 'القافلة · المجلد ١ · العدد ٦ (١٩٥٤)', href: 'index.html?issue=5' },
-  { pub: 'manhal', issue: 1, title: 'المنهل · المجلد ٢٦ · الجزء ١ (١٩٦٥)', href: 'manhal.html' },
-  { pub: 'darah', issue: 1, title: 'الدارة · السنة الأولى · العدد ١ (١٩٧٥)', href: 'darah.html' },
-  { pub: 'uloom', issue: 1, title: 'العلوم والتقنية · السنة الأولى · العدد ١ (١٩٨٧)', href: 'uloom.html' },
-  { pub: 'faisalsci', issue: 1, title: 'الفيصل العلمية · العدد ١ (٢٠٠٣)', href: 'faisalsci.html' }
+  { pub: 'qafilah', issue: 1, title: 'القافلة · المجلد ١ · العدد ١ (١٣٧٣هـ)', href: 'index.html?issue=1' },
+  { pub: 'qafilah', issue: 2, title: 'القافلة · المجلد ١ · العدد ٢ (١٣٧٣هـ)', href: 'index.html?issue=2' },
+  { pub: 'qafilah', issue: 3, title: 'القافلة · المجلد ١ · العدد ٣ (١٣٧٣هـ)', href: 'index.html?issue=3' },
+  { pub: 'qafilah', issue: 4, title: 'القافلة · المجلد ١ · العدد ٥ (١٣٧٣هـ)', href: 'index.html?issue=4' },
+  { pub: 'qafilah', issue: 5, title: 'القافلة · المجلد ١ · العدد ٦ (١٣٧٣هـ)', href: 'index.html?issue=5' },
+  { pub: 'manhal', issue: 1, title: 'المنهل · المجلد ٢٦ · الجزء ١ (١٣٨٥هـ)', href: 'manhal.html' },
+  { pub: 'darah', issue: 1, title: 'الدارة · السنة الأولى · العدد ١ (١٣٩٥هـ)', href: 'darah.html' },
+  { pub: 'uloom', issue: 1, title: 'العلوم والتقنية · السنة الأولى · العدد ١ (١٤٠٨هـ)', href: 'uloom.html' },
+  { pub: 'faisalsci', issue: 1, title: 'الفيصل العلمية · العدد ١ (١٤٢٤هـ)', href: 'faisalsci.html' }
 ];
 
 function progressKey(pub, issueNum) {
