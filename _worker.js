@@ -16,26 +16,31 @@ function normalizeDigits(str) {
   return String(str || '').replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660));
 }
 
+function normalizeUsername(str) {
+  return String(str || '').trim().replace(/\s+/g, ' ').slice(0, 32);
+}
+
 async function hashUserPin(username, pin) {
   const data = new TextEncoder().encode(`${username}:${pin}`);
   const digest = await crypto.subtle.digest('SHA-256', data);
   return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
 }
 
-async function verifyUserPin(env, username, rawPin) {
+async function verifyUserPin(env, rawUsername, rawPin) {
+  const username = normalizeUsername(rawUsername);
   const pin = normalizeDigits(rawPin).trim();
   if (!/^\d{4}$/.test(pin)) return { ok: false, status: 400, error: 'الرجاء إدخال رقم سري من ٤ أرقام فقط' };
-  const user = await env.DB.prepare('SELECT username, pin_hash FROM users WHERE username = ?')
+  const user = await env.DB.prepare('SELECT username, pin_hash FROM users WHERE LOWER(username) = LOWER(?)')
     .bind(username)
     .first();
   if (!user || !user.pin_hash) {
     return { ok: false, status: 401, error: 'بيانات المستخدم غير صالحة' };
   }
-  const pinHash = await hashUserPin(username, pin);
+  const pinHash = await hashUserPin(user.username, pin);
   if (user.pin_hash !== pinHash) {
     return { ok: false, status: 401, error: 'الاسم أو الرقم السري غير صحيح' };
   }
-  return { ok: true, pin };
+  return { ok: true, pin, username: user.username };
 }
 
 function assetPathFor(pub, issueNum) {
@@ -362,7 +367,7 @@ export default {
 
     if (url.pathname === '/api/login' && request.method === 'POST') {
       const body = await request.json().catch(() => ({}));
-      const username = String(body.username || '').trim().slice(0, 32);
+      const username = normalizeUsername(body.username);
       const pin = normalizeDigits(body.pin).trim();
       if (!username) {
         return json({ ok: false, error: 'الرجاء إدخال اسم المستخدم' }, 400);
@@ -370,51 +375,54 @@ export default {
       if (!/^\d{4}$/.test(pin)) {
         return json({ ok: false, error: 'الرجاء إدخال رقم سري من ٤ أرقام فقط' }, 400);
       }
-      const pinHash = await hashUserPin(username, pin);
       const existing = await env.DB.prepare(
-        'SELECT username, pin_hash, role, approved FROM users WHERE username = ?'
+        'SELECT username, pin_hash, role, approved FROM users WHERE LOWER(username) = LOWER(?)'
       )
         .bind(username)
         .first();
+      let canonicalUser = username;
       let role = 'user';
       let approved = false;
       if (!existing) {
+        const pinHash = await hashUserPin(canonicalUser, pin);
         await env.DB.prepare("INSERT INTO users (username, pin_hash, role, approved) VALUES (?, ?, 'user', 0)")
-          .bind(username, pinHash)
+          .bind(canonicalUser, pinHash)
           .run();
       } else {
+        canonicalUser = existing.username;
         role = existing.role || 'user';
         approved = Boolean(existing.approved || role === 'admin');
+        const pinHash = await hashUserPin(canonicalUser, pin);
         if (!existing.pin_hash) {
           await env.DB.prepare('UPDATE users SET pin_hash = ? WHERE username = ?')
-            .bind(pinHash, username)
+            .bind(pinHash, canonicalUser)
             .run();
         } else if (existing.pin_hash !== pinHash) {
-          return json({ ok: false, error: 'الاسم أو الرقم السري غير صحيح' }, 401);
+          return json({ ok: false, error: 'اسم المستخدم مسجل مسبقاً أو الرقم السري غير صحيح' }, 401);
         }
       }
       const { results } = await env.DB.prepare(
         'SELECT pub, issue_num, page_index, visited_pages, is_completed, completed_at, updated_at FROM reading_progress WHERE username = ?'
       )
-        .bind(username)
+        .bind(canonicalUser)
         .all();
-      return json({ ok: true, username, role, approved, progress: results || [] });
+      return json({ ok: true, username: canonicalUser, role, approved, progress: results || [] });
     }
 
     if (url.pathname === '/api/progress' && request.method === 'GET') {
-      const username = String(url.searchParams.get('user') || '').trim().slice(0, 32);
+      const username = normalizeUsername(url.searchParams.get('user'));
       const rawPin = request.headers.get('x-user-pin') || url.searchParams.get('pin') || '';
       if (!username) return json({ ok: false, error: 'Missing user' }, 400);
       const auth = await verifyUserPin(env, username, rawPin);
       if (!auth.ok) return json({ ok: false, error: auth.error }, auth.status);
       const userRow = await env.DB.prepare('SELECT role, approved FROM users WHERE username = ?')
-        .bind(username)
+        .bind(auth.username)
         .first()
         .catch(() => null);
       const { results } = await env.DB.prepare(
         'SELECT pub, issue_num, page_index, visited_pages, is_completed, completed_at, updated_at FROM reading_progress WHERE username = ?'
       )
-        .bind(username)
+        .bind(auth.username)
         .all();
       return json({
         ok: true,
@@ -426,7 +434,7 @@ export default {
 
     if (url.pathname === '/api/progress' && request.method === 'POST') {
       const body = await request.json().catch(() => ({}));
-      const username = String(body.username || '').trim().slice(0, 32);
+      const username = normalizeUsername(body.username);
       const rawPin = request.headers.get('x-user-pin') || body.pin || '';
       const pub = String(body.pub || '');
       const issueNum = Number(body.issue);
@@ -457,7 +465,7 @@ export default {
            completed_at = COALESCE(reading_progress.completed_at, excluded.completed_at),
            updated_at = CURRENT_TIMESTAMP`
       )
-        .bind(username, pub, issueNum, pageIndex, visitedPages, isCompleted, completedAt)
+        .bind(auth.username, pub, issueNum, pageIndex, visitedPages, isCompleted, completedAt)
         .run();
       return json({ ok: true });
     }
