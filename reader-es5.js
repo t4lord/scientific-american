@@ -16,8 +16,31 @@
     };
   }
   if (typeof Array.from !== 'function') {
-    Array.from = function (list) {
-      return Array.prototype.slice.call(list);
+    Array.from = function (list, mapFn, thisArg) {
+      var out = [];
+      if (list == null) return out;
+      if (typeof list.length === 'number') {
+        for (var i = 0; i < list.length; i++) {
+          out.push(mapFn ? mapFn.call(thisArg, list[i], i) : list[i]);
+        }
+        return out;
+      }
+      if (typeof list.forEach === 'function') {
+        var idx = 0;
+        list.forEach(function (v) {
+          out.push(mapFn ? mapFn.call(thisArg, v, idx++) : v);
+        });
+        return out;
+      }
+      if (typeof Symbol === 'function' && Symbol.iterator && typeof list[Symbol.iterator] === 'function') {
+        var it = list[Symbol.iterator]();
+        var step;
+        var k = 0;
+        while (!(step = it.next()).done) {
+          out.push(mapFn ? mapFn.call(thisArg, step.value, k++) : step.value);
+        }
+      }
+      return out;
     };
   }
   if (!Array.prototype.includes) {
@@ -1419,16 +1442,21 @@ function buildSectionList() {
     b.onclick = function () {
       return jump(i);
     };
-    var img = document.createElement('img');
-    img.className = 'thumb-img';
-    img.src = resolveImageUrl(s.image);
-    img.alt = b.title;
-    img.loading = 'lazy';
-    img.decoding = 'async';
     var num = document.createElement('span');
     num.className = 'thumb-num';
     num.textContent = numbers.format(s.page || i + 1);
-    b.append(img, num);
+    if (webpSupported !== false) {
+      var img = document.createElement('img');
+      img.className = 'thumb-img';
+      img.src = resolveImageUrl(s.image);
+      img.alt = b.title;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      b.append(img, num);
+    } else {
+      b.className += ' no-thumb';
+      b.append(num);
+    }
     row.append(b);
     if (admin && adminEditMode && s.id) {
       var del = document.createElement('button');

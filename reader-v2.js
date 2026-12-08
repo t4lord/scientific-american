@@ -374,18 +374,22 @@ function buildSectionList() {
     if (i === current) b.setAttribute('aria-current', 'true');
     b.onclick = () => jump(i);
 
-    const img = document.createElement('img');
-    img.className = 'thumb-img';
-    img.src = resolveImageUrl(s.image);
-    img.alt = b.title;
-    img.loading = 'lazy';
-    img.decoding = 'async';
-
     const num = document.createElement('span');
     num.className = 'thumb-num';
     num.textContent = numbers.format(s.page || i + 1);
 
-    b.append(img, num);
+    if (webpSupported !== false) {
+      const img = document.createElement('img');
+      img.className = 'thumb-img';
+      img.src = resolveImageUrl(s.image);
+      img.alt = b.title;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      b.append(img, num);
+    } else {
+      b.className += ' no-thumb';
+      b.append(num);
+    }
     row.append(b);
 
     if (admin && adminEditMode && s.id) {
