@@ -18,13 +18,16 @@ let adminPin = sessionStorage.getItem('waraq_admin_pin') || '';
 let currentUser = localStorage.getItem('waraq_user') || '';
 let currentUserPin = localStorage.getItem('waraq_user_pin') || '';
 let currentUserRole = localStorage.getItem('waraq_user_role') || 'user';
+let currentUserApproved = localStorage.getItem('waraq_user_approved') === '1';
 if (currentUser && !/^\d{4}$/.test(currentUserPin)) {
   currentUser = '';
   currentUserPin = '';
   currentUserRole = 'user';
+  currentUserApproved = false;
   localStorage.removeItem('waraq_user');
   localStorage.removeItem('waraq_user_pin');
   localStorage.removeItem('waraq_user_role');
+  localStorage.removeItem('waraq_user_approved');
 }
 let userProgress = {};
 let saveProgressTimer = null;
@@ -187,6 +190,10 @@ function render(index) {
 
 function isAdmin() {
   return Boolean(adminPin) || (Boolean(currentUser) && currentUserRole === 'admin');
+}
+
+function isUserApproved() {
+  return isAdmin() || (Boolean(currentUser) && currentUserApproved);
 }
 
 function adminHeaders(extra = {}) {
@@ -368,6 +375,17 @@ async function loadIssueFile(url, editionText, pub = 'science', issueNum = 1) {
     el(key).disabled = true;
   }
   el('scanStatus').innerHTML = '';
+  if (!isUserApproved()) {
+    el('edition').textContent = editionText || '';
+    showLockedState({
+      unlocked: false,
+      waiting: Boolean(currentUser),
+      reason: currentUser
+        ? 'حسابك («' + currentUser + '») بانتظار موافقة المدير لعرض المحتوى.'
+        : 'المحتوى متاح للمستخدمين المعتمدين من المدير فقط. سجّل دخولك أولاً.'
+    });
+    return;
+  }
   const access = getItemAccess(pub, issueNum);
   if (!access.unlocked) {
     el('edition').textContent = editionText || '';
@@ -378,8 +396,17 @@ async function loadIssueFile(url, editionText, pub = 'science', issueNum = 1) {
 
   try {
     let response = await fetch(
-      '/api/issue?pub=' + encodeURIComponent(pub) + '&issue=' + encodeURIComponent(issueNum)
+      '/api/issue?pub=' + encodeURIComponent(pub) + '&issue=' + encodeURIComponent(issueNum),
+      { headers: adminHeaders() }
     ).catch(() => null);
+    if (response && response.status === 403) {
+      showLockedState({
+        unlocked: false,
+        waiting: true,
+        reason: 'المحتوى متاح للمستخدمين المعتمدين من المدير فقط.'
+      });
+      return;
+    }
     if (!response || !response.ok) {
       response = await fetch(url);
     }
@@ -900,7 +927,9 @@ function updateUserBarUI() {
   if (logoutBtn) logoutBtn.hidden = !currentUser;
   if (note) {
     if (!currentUser) {
-      note.textContent = 'سجّل اسمك لحفظ التقدم';
+      note.textContent = 'سجّل دخولك أولاً';
+    } else if (!isUserApproved()) {
+      note.textContent = '⏳ بانتظار موافقة المدير';
     } else if (issue && issue.sections.length) {
       const rec = getRecord(currentPub, currentIssueNum);
       note.textContent = rec.completed
@@ -1031,9 +1060,11 @@ async function loginUser(username, pin) {
     currentUser = clean;
     currentUserPin = cleanPin;
     currentUserRole = data.role === 'admin' ? 'admin' : 'user';
+    currentUserApproved = Boolean(data.approved || currentUserRole === 'admin');
     localStorage.setItem('waraq_user', clean);
     localStorage.setItem('waraq_user_pin', cleanPin);
     localStorage.setItem('waraq_user_role', currentUserRole);
+    localStorage.setItem('waraq_user_approved', currentUserApproved ? '1' : '0');
     userProgress = loadLocalProgress(clean);
     await applyProgressRows(data.progress);
     if (!allUsers.includes(clean)) allUsers.unshift(clean);
@@ -1057,10 +1088,12 @@ function logoutUser() {
   currentUser = '';
   currentUserPin = '';
   currentUserRole = 'user';
+  currentUserApproved = false;
   userProgress = {};
   localStorage.removeItem('waraq_user');
   localStorage.removeItem('waraq_user_pin');
   localStorage.removeItem('waraq_user_role');
+  localStorage.removeItem('waraq_user_approved');
   showUserError('');
   updateUserBarUI();
   updateAdminButton();
@@ -1198,7 +1231,8 @@ async function openAdminUsersProgress() {
       const head = document.createElement('div');
       head.className = 'admin-user-head';
       const nameSpan = document.createElement('strong');
-      nameSpan.textContent = `${u.username}${u.role === 'admin' ? ' (مدير)' : ' (مستخدم)'}`;
+      const statusLabel = u.role === 'admin' ? 'مدير' : (u.approved ? 'معتمد' : 'بانتظار الموافقة');
+      nameSpan.textContent = `${u.username} (${statusLabel})`;
       const statSpan = document.createElement('span');
       statSpan.textContent = `${completedCount} / ${TIMELINE.length} مكتمل`;
       head.append(nameSpan, statSpan);
@@ -1206,6 +1240,33 @@ async function openAdminUsersProgress() {
 
       const actions = document.createElement('div');
       actions.className = 'admin-user-actions';
+      if (u.role !== 'admin') {
+        const approveBtn = document.createElement('button');
+        approveBtn.type = 'button';
+        approveBtn.className = 'admin-action-btn';
+        const nextApproved = !u.approved;
+        approveBtn.textContent = u.approved ? '⛔ إلغاء الموافقة' : '✅ موافقة';
+        approveBtn.onclick = async () => {
+          const r = await fetch('/api/admin/approve-user', {
+            method: 'POST',
+            headers: adminHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ username: u.username, approved: nextApproved })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok || !d.ok) {
+            alert(d.error || 'تعذر تحديث حالة الموافقة.');
+            return;
+          }
+          if (u.username === currentUser) {
+            currentUserApproved = nextApproved;
+            localStorage.setItem('waraq_user_approved', nextApproved ? '1' : '0');
+            updateUserBarUI();
+            selectPublication();
+          }
+          openAdminUsersProgress();
+        };
+        actions.append(approveBtn);
+      }
       const roleBtn = document.createElement('button');
       roleBtn.type = 'button';
       roleBtn.className = 'admin-action-btn';
@@ -1394,7 +1455,9 @@ async function initUserBar() {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {
         currentUserRole = data.role === 'admin' ? 'admin' : 'user';
+        currentUserApproved = Boolean(data.approved || currentUserRole === 'admin');
         localStorage.setItem('waraq_user_role', currentUserRole);
+        localStorage.setItem('waraq_user_approved', currentUserApproved ? '1' : '0');
         await applyProgressRows(data.progress);
         updateUserBarUI();
         updateAdminButton();

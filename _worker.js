@@ -162,11 +162,27 @@ async function isAuthorized(request, env, bodyPin) {
   return false;
 }
 
+async function isApprovedUser(request, env) {
+  if (await isAuthorized(request, env)) return true;
+  const hdrUser = safeDecodeHeader(request.headers.get('X-User-Name') || '').trim().slice(0, 32);
+  const hdrPin = normalizeDigits(request.headers.get('X-User-Pin') || '').trim();
+  if (!hdrUser || !/^\d{4}$/.test(hdrPin)) return false;
+  const user = await env.DB.prepare('SELECT pin_hash, role, approved FROM users WHERE username = ?')
+    .bind(hdrUser)
+    .first()
+    .catch(() => null);
+  if (!user || user.pin_hash !== (await hashUserPin(hdrUser, hdrPin))) return false;
+  return Boolean(user.approved || user.role === 'admin');
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
     if (url.pathname === '/api/issue' && request.method === 'GET') {
+      if (!(await isApprovedUser(request, env))) {
+        return json({ error: 'المحتوى متاح للمستخدمين المعتمدين من المدير فقط' }, 403);
+      }
       const pub = url.searchParams.get('pub') || 'qafilah';
       const issueNum = Number(url.searchParams.get('issue') || '1');
       if (!ALLOWED_PUBS.has(pub) || !Number.isInteger(issueNum) || issueNum < 1) {
@@ -216,7 +232,7 @@ export default {
         return json({ ok: false, error: 'غير مصرح' }, 401);
       }
       const [usersRes, progRes] = await Promise.all([
-        env.DB.prepare('SELECT username, role, created_at FROM users ORDER BY created_at DESC LIMIT 200').all(),
+        env.DB.prepare('SELECT username, role, approved, created_at FROM users ORDER BY created_at DESC LIMIT 200').all(),
         env.DB.prepare(
           'SELECT username, pub, issue_num, page_index, visited_pages, is_completed, completed_at, updated_at FROM reading_progress ORDER BY updated_at DESC'
         ).all()
@@ -226,6 +242,22 @@ export default {
         users: usersRes.results || [],
         progress: progRes.results || []
       });
+    }
+
+    if (url.pathname === '/api/admin/approve-user' && request.method === 'POST') {
+      if (!(await isAuthorized(request, env))) {
+        return json({ ok: false, error: 'غير مصرح' }, 401);
+      }
+      const body = await request.json().catch(() => ({}));
+      const username = String(body.username || '').trim().slice(0, 32);
+      const approved = body.approved ? 1 : 0;
+      if (!username) {
+        return json({ ok: false, error: 'بيانات غير صالحة' }, 400);
+      }
+      const res = await env.DB.prepare('UPDATE users SET approved = ? WHERE username = ?')
+        .bind(approved, username)
+        .run();
+      return json({ ok: true, username, approved: Boolean(approved), changes: res.meta?.changes ?? 0 });
     }
 
     if (url.pathname === '/api/admin/user-role' && request.method === 'POST') {
@@ -238,8 +270,10 @@ export default {
       if (!username || !role) {
         return json({ ok: false, error: 'بيانات غير صالحة' }, 400);
       }
-      const res = await env.DB.prepare('UPDATE users SET role = ? WHERE username = ?')
-        .bind(role, username)
+      const res = await env.DB.prepare(
+        "UPDATE users SET role = ?, approved = CASE WHEN ? = 'admin' THEN 1 ELSE approved END WHERE username = ?"
+      )
+        .bind(role, role, username)
         .run();
       return json({ ok: true, username, role, changes: res.meta?.changes ?? 0 });
     }
@@ -338,17 +372,19 @@ export default {
       }
       const pinHash = await hashUserPin(username, pin);
       const existing = await env.DB.prepare(
-        'SELECT username, pin_hash, role FROM users WHERE username = ?'
+        'SELECT username, pin_hash, role, approved FROM users WHERE username = ?'
       )
         .bind(username)
         .first();
       let role = 'user';
+      let approved = false;
       if (!existing) {
-        await env.DB.prepare("INSERT INTO users (username, pin_hash, role) VALUES (?, ?, 'user')")
+        await env.DB.prepare("INSERT INTO users (username, pin_hash, role, approved) VALUES (?, ?, 'user', 0)")
           .bind(username, pinHash)
           .run();
       } else {
         role = existing.role || 'user';
+        approved = Boolean(existing.approved || role === 'admin');
         if (!existing.pin_hash) {
           await env.DB.prepare('UPDATE users SET pin_hash = ? WHERE username = ?')
             .bind(pinHash, username)
@@ -362,7 +398,7 @@ export default {
       )
         .bind(username)
         .all();
-      return json({ ok: true, username, role, progress: results || [] });
+      return json({ ok: true, username, role, approved, progress: results || [] });
     }
 
     if (url.pathname === '/api/progress' && request.method === 'GET') {
@@ -371,7 +407,7 @@ export default {
       if (!username) return json({ ok: false, error: 'Missing user' }, 400);
       const auth = await verifyUserPin(env, username, rawPin);
       if (!auth.ok) return json({ ok: false, error: auth.error }, auth.status);
-      const userRow = await env.DB.prepare('SELECT role FROM users WHERE username = ?')
+      const userRow = await env.DB.prepare('SELECT role, approved FROM users WHERE username = ?')
         .bind(username)
         .first()
         .catch(() => null);
@@ -380,7 +416,12 @@ export default {
       )
         .bind(username)
         .all();
-      return json({ ok: true, role: userRow?.role || 'user', progress: results || [] });
+      return json({
+        ok: true,
+        role: userRow?.role || 'user',
+        approved: Boolean(userRow?.approved || userRow?.role === 'admin'),
+        progress: results || []
+      });
     }
 
     if (url.pathname === '/api/progress' && request.method === 'POST') {
