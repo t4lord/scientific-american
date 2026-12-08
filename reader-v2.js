@@ -16,14 +16,14 @@ let webpSupported = true;
   img.onload = () => {
     webpSupported = img.width === 1 && img.height === 1;
     if (!webpSupported && issue) {
-      renderSections();
+      buildSectionList();
       jump(current, true);
     }
   };
   img.onerror = () => {
     webpSupported = false;
     if (issue) {
-      renderSections();
+      buildSectionList();
       jump(current, true);
     }
   };

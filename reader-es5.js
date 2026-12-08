@@ -52,6 +52,12 @@
           this.insertBefore(frag, this.firstChild);
         };
       }
+      if (!proto.replaceChildren) {
+        proto.replaceChildren = function () {
+          while (this.firstChild) this.removeChild(this.firstChild);
+          if (arguments.length) this.append.apply(this, arguments);
+        };
+      }
       if (!proto.remove) {
         proto.remove = function () {
           if (this.parentNode) this.parentNode.removeChild(this);
@@ -967,14 +973,14 @@ var webpSupported = true;
   img.onload = function () {
     webpSupported = img.width === 1 && img.height === 1;
     if (!webpSupported && issue) {
-      renderSections();
+      buildSectionList();
       jump(current, true);
     }
   };
   img.onerror = function () {
     webpSupported = false;
     if (issue) {
-      renderSections();
+      buildSectionList();
       jump(current, true);
     }
   };
