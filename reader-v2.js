@@ -32,7 +32,7 @@ if (currentUser && !/^\d{4}$/.test(currentUserPin)) {
 let userProgress = {};
 let saveProgressTimer = null;
 let allUsers = [];
-const IDLE_TIMEOUT_MS = 10 * 1000;
+const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
 let idleTimer = null;
 let lastActivityAt = Date.now();
 let idleLoggedOut = false;
