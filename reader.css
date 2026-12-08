@@ -284,6 +284,32 @@ body {
   border: 1px solid #2e4a47;
 }
 
+.zoom-lens-btn {
+  font-size: 1rem;
+  line-height: 1;
+  padding: 5px 10px;
+}
+
+#viewport.lens-on {
+  cursor: crosshair;
+}
+
+.magnifier-lens {
+  position: absolute;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.48), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  background-repeat: no-repeat;
+  pointer-events: none;
+  z-index: 30;
+}
+
+.magnifier-lens[hidden] {
+  display: none;
+}
+
 .admin-user-head {
   display: flex;
   justify-content: space-between;

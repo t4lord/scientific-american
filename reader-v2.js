@@ -30,6 +30,9 @@ let userProgress = {};
 let saveProgressTimer = null;
 let allUsers = [];
 let zoomedIn = false;
+let lensActive = false;
+const LENS_ZOOM = 2.5;
+const LENS_SIZE = 190;
 let request = 0;
 let wheelSum = 0;
 let lastWheel = 0;
@@ -123,15 +126,12 @@ function frame() {
   }
 }
 
-function updateZoomButton(section) {
+function updateZoomButton() {
   const zoomBtn = el('zoom');
   zoomBtn.disabled = false;
-  zoomBtn.textContent = zoomedIn
-    ? 'عرض الصفحة كاملة'
-    : section.width === 1
-      ? 'تكبير الصفحة'
-      : 'تكبير موضع النص';
-  zoomBtn.setAttribute('aria-pressed', String(zoomedIn));
+  zoomBtn.textContent = '🔍';
+  zoomBtn.title = lensActive ? 'إيقاف عدسة التكبير' : 'عدسة التكبير';
+  zoomBtn.setAttribute('aria-pressed', String(lensActive));
 }
 
 function render(index) {
@@ -201,8 +201,9 @@ function updateAdminButton() {
   const btn = el('admin-toggle');
   if (!btn) return;
   const active = isAdmin();
+  btn.hidden = !adminPin;
   btn.setAttribute('aria-pressed', String(active));
-  btn.textContent = active ? 'خروج الإدارة' : 'إدارة';
+  btn.textContent = 'خروج الإدارة';
   if (el('admin-text-bar')) {
     el('admin-text-bar').hidden = !(active && issue && Boolean(issue.sections[current]?.id));
   }
@@ -495,9 +496,62 @@ function jump(index) {
 
 el('prev').onclick = () => jump(current - 1);
 el('next').onclick = () => jump(current + 1);
+const lensEl = document.createElement('div');
+lensEl.id = 'magnifier-lens';
+lensEl.className = 'magnifier-lens';
+lensEl.hidden = true;
+viewport.append(lensEl);
+
+function updateMagnifier(clientX, clientY) {
+  if (!lensActive || !scan.src || !scan.naturalWidth) {
+    lensEl.hidden = true;
+    return;
+  }
+  const imgRect = scan.getBoundingClientRect();
+  const vpRect = viewport.getBoundingClientRect();
+  if (
+    clientX < imgRect.left || clientX > imgRect.right ||
+    clientY < imgRect.top || clientY > imgRect.bottom
+  ) {
+    lensEl.hidden = true;
+    return;
+  }
+  const relX = clientX - imgRect.left;
+  const relY = clientY - imgRect.top;
+  const radius = LENS_SIZE / 2;
+  lensEl.hidden = false;
+  lensEl.style.backgroundImage = `url("${scan.src}")`;
+  lensEl.style.backgroundSize = `${imgRect.width * LENS_ZOOM}px ${imgRect.height * LENS_ZOOM}px`;
+  lensEl.style.backgroundPosition = `${-(relX * LENS_ZOOM - radius)}px ${-(relY * LENS_ZOOM - radius)}px`;
+  lensEl.style.left = `${clientX - vpRect.left - radius}px`;
+  lensEl.style.top = `${clientY - vpRect.top - radius}px`;
+}
+
+viewport.addEventListener('mousemove', e => {
+  if (lensActive) updateMagnifier(e.clientX, e.clientY);
+});
+viewport.addEventListener('mouseleave', () => {
+  lensEl.hidden = true;
+});
+viewport.addEventListener('touchstart', e => {
+  if (lensActive && e.touches[0]) {
+    updateMagnifier(e.touches[0].clientX, e.touches[0].clientY);
+  }
+}, { passive: true });
+viewport.addEventListener('touchmove', e => {
+  if (lensActive && e.touches[0]) {
+    updateMagnifier(e.touches[0].clientX, e.touches[0].clientY);
+  }
+}, { passive: true });
+viewport.addEventListener('touchend', () => {
+  lensEl.hidden = true;
+});
+
 el('zoom').onclick = () => {
-  zoomedIn = !zoomedIn;
-  render(current);
+  lensActive = !lensActive;
+  if (!lensActive) lensEl.hidden = true;
+  viewport.classList.toggle('lens-on', lensActive);
+  updateZoomButton();
 };
 
 if (el('del-selection')) {
@@ -1331,3 +1385,28 @@ async function initUserBar() {
 
 initUserBar();
 selectPublication();
+
+if (new URLSearchParams(location.search).get('admin') === '1' && !isAdmin()) {
+  setTimeout(() => {
+    const pin = prompt('أدخل رمز الإدارة:');
+    if (!pin) return;
+    fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pin })
+    })
+      .then(r => r.json().then(d => ({ ok: r.ok && d.ok })))
+      .then(({ ok }) => {
+        if (!ok) {
+          alert('رمز الإدارة غير صحيح.');
+          return;
+        }
+        adminPin = pin;
+        sessionStorage.setItem('waraq_admin_pin', pin);
+        updateAdminButton();
+        buildSectionList();
+        selectPublication();
+      })
+      .catch(() => {});
+  }, 300);
+}
