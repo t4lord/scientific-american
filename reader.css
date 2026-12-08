@@ -173,11 +173,12 @@ body {
 
 .user-form {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
 .user-form input {
-  flex: 1;
+  flex: 1 1 110px;
   min-width: 0;
   font: inherit;
   font-size: 0.84rem;
@@ -186,6 +187,19 @@ body {
   border: 1px solid #597671;
   background: #fff;
   color: var(--ink);
+}
+
+.user-form input.user-pin-input {
+  flex: 0 0 68px;
+  text-align: center;
+  letter-spacing: 2px;
+  direction: ltr;
+}
+
+.user-error {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: #fecaca;
 }
 
 .user-form button {

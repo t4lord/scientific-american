@@ -16,6 +16,13 @@ let currentPub = 'qafilah';
 let currentIssueNum = 1;
 let adminPin = sessionStorage.getItem('waraq_admin_pin') || '';
 let currentUser = localStorage.getItem('waraq_user') || '';
+let currentUserPin = localStorage.getItem('waraq_user_pin') || '';
+if (currentUser && !/^\d{4}$/.test(currentUserPin)) {
+  currentUser = '';
+  currentUserPin = '';
+  localStorage.removeItem('waraq_user');
+  localStorage.removeItem('waraq_user_pin');
+}
 let userProgress = {};
 let saveProgressTimer = null;
 let allUsers = [];
@@ -827,13 +834,17 @@ function updateUserBarUI() {
 }
 
 function syncProgressToServer(pub, issueNum, rec, immediate) {
-  if (!currentUser) return;
+  if (!currentUser || !currentUserPin) return;
   const send = () => {
     fetch('/api/progress', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'x-user-pin': currentUserPin
+      },
       body: JSON.stringify({
         username: currentUser,
+        pin: currentUserPin,
         pub,
         issue: issueNum,
         pageIndex: rec.pageIndex,
@@ -899,28 +910,59 @@ async function applyProgressRows(rows) {
   if (currentUser) saveLocalProgress(currentUser, userProgress);
 }
 
-async function loginUser(username) {
+function normalizePinInput(val) {
+  return String(val || '')
+    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
+    .replace(/\D/g, '')
+    .slice(0, 4);
+}
+
+function showUserError(msg) {
+  const errEl = el('user-error');
+  if (!errEl) return;
+  errEl.textContent = msg || '';
+  errEl.hidden = !msg;
+}
+
+async function loginUser(username, pin) {
   const clean = String(username || '').trim().slice(0, 32);
-  if (!clean) return;
-  currentUser = clean;
-  localStorage.setItem('waraq_user', clean);
-  userProgress = loadLocalProgress(clean);
-  updateUserBarUI();
+  const cleanPin = normalizePinInput(pin);
+  if (!clean) {
+    showUserError('الرجاء إدخال اسم المستخدم');
+    return;
+  }
+  if (!/^\d{4}$/.test(cleanPin)) {
+    showUserError('الرجاء إدخال رقم سري من ٤ أرقام فقط');
+    return;
+  }
+  showUserError('');
 
   try {
     const res = await fetch('/api/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: clean })
+      body: JSON.stringify({ username: clean, pin: cleanPin })
     });
     const data = await res.json().catch(() => ({}));
-    if (res.ok && data.ok) {
-      await applyProgressRows(data.progress);
-      if (!allUsers.includes(clean)) allUsers.unshift(clean);
-      renderUserChips();
+    if (!res.ok || !data.ok) {
+      showUserError(data.error || 'تعذر تسجيل الدخول');
+      return;
     }
-  } catch {}
+    currentUser = clean;
+    currentUserPin = cleanPin;
+    localStorage.setItem('waraq_user', clean);
+    localStorage.setItem('waraq_user_pin', cleanPin);
+    userProgress = loadLocalProgress(clean);
+    await applyProgressRows(data.progress);
+    if (!allUsers.includes(clean)) allUsers.unshift(clean);
+    renderUserChips();
+  } catch {
+    showUserError('تعذر الاتصال بالخادم');
+    return;
+  }
 
+  if (el('user-name-input')) el('user-name-input').value = '';
+  if (el('user-pin-input')) el('user-pin-input').value = '';
   updateUserBarUI();
   const panel = el('user-panel');
   if (panel) panel.hidden = true;
@@ -929,8 +971,11 @@ async function loginUser(username) {
 
 function logoutUser() {
   currentUser = '';
+  currentUserPin = '';
   userProgress = {};
   localStorage.removeItem('waraq_user');
+  localStorage.removeItem('waraq_user_pin');
+  showUserError('');
   updateUserBarUI();
   const panel = el('user-panel');
   if (panel) panel.hidden = true;
@@ -946,7 +991,16 @@ function renderUserChips() {
     b.type = 'button';
     b.className = 'user-chip' + (u === currentUser ? ' active' : '');
     b.textContent = u;
-    b.onclick = () => loginUser(u);
+    b.onclick = () => {
+      const nameInput = el('user-name-input');
+      const pinInput = el('user-pin-input');
+      if (nameInput) nameInput.value = u;
+      if (pinInput) {
+        pinInput.value = '';
+        pinInput.focus();
+      }
+      showUserError('');
+    };
     chips.append(b);
   }
 }
@@ -965,10 +1019,12 @@ async function initUserBar() {
     </div>
     <div id="user-panel" class="user-panel" hidden>
       <form id="user-form" class="user-form">
-        <input id="user-name-input" type="text" maxlength="32" placeholder="أدخل اسمك (جديد أو حالي)…" autocomplete="username">
+        <input id="user-name-input" type="text" maxlength="32" placeholder="الاسم…" autocomplete="username">
+        <input id="user-pin-input" class="user-pin-input" type="password" inputmode="numeric" maxlength="4" placeholder="٤ أرقام" autocomplete="current-password">
         <button type="submit">دخول</button>
         <button type="button" id="user-logout-btn" class="user-logout" hidden>خروج</button>
       </form>
+      <div id="user-error" class="user-error" hidden></div>
       <div id="user-chips" class="user-chips"></div>
     </div>
   `;
@@ -977,16 +1033,19 @@ async function initUserBar() {
   el('user-btn').onclick = () => {
     const panel = el('user-panel');
     panel.hidden = !panel.hidden;
+    showUserError('');
     if (!panel.hidden) el('user-name-input').focus();
   };
+
+  el('user-pin-input').addEventListener('input', e => {
+    e.target.value = normalizePinInput(e.target.value);
+  });
 
   el('user-form').onsubmit = e => {
     e.preventDefault();
     const val = el('user-name-input').value.trim();
-    if (val) {
-      el('user-name-input').value = '';
-      loginUser(val);
-    }
+    const pin = el('user-pin-input').value.trim();
+    loginUser(val, pin);
   };
 
   el('user-logout-btn').onclick = logoutUser;
@@ -1005,14 +1064,18 @@ async function initUserBar() {
     }
   } catch {}
 
-  if (currentUser) {
+  if (currentUser && currentUserPin) {
     try {
-      const res = await fetch('/api/progress?user=' + encodeURIComponent(currentUser));
+      const res = await fetch('/api/progress?user=' + encodeURIComponent(currentUser), {
+        headers: { 'x-user-pin': currentUserPin }
+      });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {
         await applyProgressRows(data.progress);
         updateUserBarUI();
         selectPublication();
+      } else if (res.status === 401) {
+        logoutUser();
       }
     } catch {}
   }

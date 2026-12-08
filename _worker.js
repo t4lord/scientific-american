@@ -12,6 +12,32 @@ const ALLOWED_PUBS = new Set([
   'qafilah', 'manhal', 'darah', 'uloom', 'faisalsci'
 ]);
 
+function normalizeDigits(str) {
+  return String(str || '').replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660));
+}
+
+async function hashUserPin(username, pin) {
+  const data = new TextEncoder().encode(`${username}:${pin}`);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function verifyUserPin(env, username, rawPin) {
+  const pin = normalizeDigits(rawPin).trim();
+  if (!/^\d{4}$/.test(pin)) return { ok: false, status: 400, error: 'الرجاء إدخال رقم سري من ٤ أرقام فقط' };
+  const user = await env.DB.prepare('SELECT username, pin_hash FROM users WHERE username = ?')
+    .bind(username)
+    .first();
+  if (!user || !user.pin_hash) {
+    return { ok: false, status: 401, error: 'بيانات المستخدم غير صالحة' };
+  }
+  const pinHash = await hashUserPin(username, pin);
+  if (user.pin_hash !== pinHash) {
+    return { ok: false, status: 401, error: 'الاسم أو الرقم السري غير صحيح' };
+  }
+  return { ok: true, pin };
+}
+
 function assetPathFor(pub, issueNum) {
   if (pub === 'qafilah' && issueNum > 1) {
     const padded = String(issueNum).padStart(3, '0');
@@ -199,12 +225,30 @@ export default {
     if (url.pathname === '/api/login' && request.method === 'POST') {
       const body = await request.json().catch(() => ({}));
       const username = String(body.username || '').trim().slice(0, 32);
+      const pin = normalizeDigits(body.pin).trim();
       if (!username) {
         return json({ ok: false, error: 'الرجاء إدخال اسم المستخدم' }, 400);
       }
-      await env.DB.prepare('INSERT OR IGNORE INTO users (username) VALUES (?)')
+      if (!/^\d{4}$/.test(pin)) {
+        return json({ ok: false, error: 'الرجاء إدخال رقم سري من ٤ أرقام فقط' }, 400);
+      }
+      const pinHash = await hashUserPin(username, pin);
+      const existing = await env.DB.prepare(
+        'SELECT username, pin_hash FROM users WHERE username = ?'
+      )
         .bind(username)
-        .run();
+        .first();
+      if (!existing) {
+        await env.DB.prepare('INSERT INTO users (username, pin_hash) VALUES (?, ?)')
+          .bind(username, pinHash)
+          .run();
+      } else if (!existing.pin_hash) {
+        await env.DB.prepare('UPDATE users SET pin_hash = ? WHERE username = ?')
+          .bind(pinHash, username)
+          .run();
+      } else if (existing.pin_hash !== pinHash) {
+        return json({ ok: false, error: 'الاسم أو الرقم السري غير صحيح' }, 401);
+      }
       const { results } = await env.DB.prepare(
         'SELECT pub, issue_num, page_index, visited_pages, is_completed, completed_at, updated_at FROM reading_progress WHERE username = ?'
       )
@@ -215,7 +259,10 @@ export default {
 
     if (url.pathname === '/api/progress' && request.method === 'GET') {
       const username = String(url.searchParams.get('user') || '').trim().slice(0, 32);
+      const rawPin = request.headers.get('x-user-pin') || url.searchParams.get('pin') || '';
       if (!username) return json({ ok: false, error: 'Missing user' }, 400);
+      const auth = await verifyUserPin(env, username, rawPin);
+      if (!auth.ok) return json({ ok: false, error: auth.error }, auth.status);
       const { results } = await env.DB.prepare(
         'SELECT pub, issue_num, page_index, visited_pages, is_completed, completed_at, updated_at FROM reading_progress WHERE username = ?'
       )
@@ -227,6 +274,7 @@ export default {
     if (url.pathname === '/api/progress' && request.method === 'POST') {
       const body = await request.json().catch(() => ({}));
       const username = String(body.username || '').trim().slice(0, 32);
+      const rawPin = request.headers.get('x-user-pin') || body.pin || '';
       const pub = String(body.pub || '');
       const issueNum = Number(body.issue);
       const pageIndex = Number(body.pageIndex);
@@ -243,20 +291,21 @@ export default {
       ) {
         return json({ ok: false, error: 'Invalid progress payload' }, 400);
       }
-      await env.DB.batch([
-        env.DB.prepare('INSERT OR IGNORE INTO users (username) VALUES (?)').bind(username),
-        env.DB.prepare(
-          `INSERT INTO reading_progress (username, pub, issue_num, page_index, visited_pages, is_completed, completed_at, updated_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
-           ON CONFLICT(username, pub, issue_num)
-           DO UPDATE SET
-             page_index = excluded.page_index,
-             visited_pages = excluded.visited_pages,
-             is_completed = CASE WHEN reading_progress.is_completed = 1 THEN 1 ELSE excluded.is_completed END,
-             completed_at = COALESCE(reading_progress.completed_at, excluded.completed_at),
-             updated_at = CURRENT_TIMESTAMP`
-        ).bind(username, pub, issueNum, pageIndex, visitedPages, isCompleted, completedAt)
-      ]);
+      const auth = await verifyUserPin(env, username, rawPin);
+      if (!auth.ok) return json({ ok: false, error: auth.error }, auth.status);
+      await env.DB.prepare(
+        `INSERT INTO reading_progress (username, pub, issue_num, page_index, visited_pages, is_completed, completed_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+         ON CONFLICT(username, pub, issue_num)
+         DO UPDATE SET
+           page_index = excluded.page_index,
+           visited_pages = excluded.visited_pages,
+           is_completed = CASE WHEN reading_progress.is_completed = 1 THEN 1 ELSE excluded.is_completed END,
+           completed_at = COALESCE(reading_progress.completed_at, excluded.completed_at),
+           updated_at = CURRENT_TIMESTAMP`
+      )
+        .bind(username, pub, issueNum, pageIndex, visitedPages, isCompleted, completedAt)
+        .run();
       return json({ ok: true });
     }
 
