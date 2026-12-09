@@ -416,11 +416,6 @@ function renderWorkspace() {
   el('enc-hero-hint').textContent = getEncouragementLine();
 
   const lv = levelInfo(state.items.length);
-  el('enc-hero-level').innerHTML = `
-    <span class="medal-icon">${lv.icon}</span>
-    <span class="medal-label">${lv.label}</span>
-    <span class="medal-sub">المستوى الحالي</span>
-  `;
 
   // 4-stage milestone path
   const msWrap = el('enc-milestones');
@@ -608,7 +603,7 @@ function renderCardsArea(readOnly) {
   const groupItems = activeGroup ? state.items.filter(it => it.group_id === activeGroup.id) : [];
   el('enc-active-group-name').textContent = activeGroup ? activeGroup.name : 'لا توجد مجموعات';
   el('enc-active-group-count').textContent = activeGroup ? `${groupItems.length} بطاقة` : '';
-  el('enc-add-item-btn').hidden = readOnly || !activeGroup;
+  el('enc-add-item-btn').hidden = readOnly || !activeGroup || !groupItems.length;
 
   const grid = el('enc-cards-grid');
   grid.replaceChildren();
@@ -616,12 +611,21 @@ function renderCardsArea(readOnly) {
 
   if (!groupItems.length) {
     const empty = document.createElement('div');
-    empty.className = 'enc-empty-state';
+    empty.className = 'enc-empty-canvas';
     empty.innerHTML = `
-      <div class="enc-empty-icon">${def.icon}</div>
-      <h3>${readOnly ? 'لا توجد بطاقات هنا بعد' : 'هذه المجموعة تنتظر أول اكتشاف'}</h3>
-      <p>${readOnly ? 'لم يضف صاحب الموسوعة بطاقات في هذه المجموعة.' : 'أضف صورة من الاستديو واكتب معلوماتها لتكسب نقاط تقدمك.'}</p>
-      ${readOnly || !activeGroup ? '' : '<button type="button" id="enc-empty-add" class="enc-primary-btn">＋ أضف أول بطاقة</button>'}
+      <div class="enc-empty-head">
+        <span class="enc-empty-icon">${def.icon}</span>
+        <div>
+          <h3>${readOnly ? 'لا توجد بطاقات هنا بعد' : 'مساحة بطاقات المجموعة'}</h3>
+          <p>${readOnly ? 'لم يضف صاحب الموسوعة بطاقات في هذه المجموعة.' : 'ستظهر بطاقاتك هنا بشكل منظم. أضف صورة ومعلومات أول عنصر لتبدأ!'}</p>
+        </div>
+      </div>
+      <div class="enc-ghost-slots" aria-hidden="${readOnly ? 'true' : 'false'}">
+        ${readOnly || !activeGroup ? '' : '<button type="button" id="enc-empty-add" class="enc-ghost-slot enc-ghost-slot-action"><span>＋</span><strong>أضف بطاقة هنا</strong><small>صورة من الاستديو + معلومات</small></button>'}
+        <div class="enc-ghost-slot" aria-hidden="true"><div class="gs-media"></div><div class="gs-line"></div><div class="gs-line short"></div></div>
+        <div class="enc-ghost-slot" aria-hidden="true"><div class="gs-media"></div><div class="gs-line"></div><div class="gs-line short"></div></div>
+        <div class="enc-ghost-slot" aria-hidden="true"><div class="gs-media"></div><div class="gs-line"></div><div class="gs-line short"></div></div>
+      </div>
     `;
     grid.append(empty);
     const emptyBtn = el('enc-empty-add');

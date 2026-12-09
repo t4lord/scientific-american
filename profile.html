@@ -8,8 +8,8 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="profile.css?v=2">
-  <script defer src="profile.js?v=2"></script>
+  <link rel="stylesheet" href="profile.css?v=3">
+  <script defer src="profile.js?v=3"></script>
 </head>
 <body>
   <div class="enc-bg" aria-hidden="true"></div>
@@ -72,23 +72,23 @@
         <div class="enc-hero-main">
           <div id="enc-hero-icon" class="enc-hero-icon"></div>
           <div class="enc-hero-text">
-            <p id="enc-hero-title" class="enc-hero-kicker"></p>
-            <h1 id="enc-hero-field"></h1>
+            <div class="enc-hero-title-row">
+              <h1 id="enc-hero-field"></h1>
+              <span id="enc-hero-title" class="enc-hero-kicker"></span>
+            </div>
             <p id="enc-hero-hint" class="enc-hero-hint"></p>
           </div>
-          <div id="enc-hero-level" class="enc-level-medal"></div>
+          <div class="enc-hero-side">
+            <div id="enc-stats" class="enc-stats"></div>
+            <div class="enc-hero-actions">
+              <div id="enc-field-switcher" class="enc-field-switcher" hidden></div>
+              <button type="button" id="enc-unlock-second-btn" class="enc-ghost-btn enc-glow" hidden>✨ افتح مجالاً ثانياً</button>
+              <button type="button" id="enc-share-btn" class="enc-ghost-btn" hidden></button>
+            </div>
+          </div>
         </div>
 
         <div id="enc-milestones" class="enc-milestones"></div>
-
-        <div class="enc-hero-foot">
-          <div id="enc-stats" class="enc-stats"></div>
-          <div class="enc-hero-actions">
-            <div id="enc-field-switcher" class="enc-field-switcher" hidden></div>
-            <button type="button" id="enc-unlock-second-btn" class="enc-ghost-btn enc-glow" hidden>✨ افتح مجالاً ثانياً</button>
-            <button type="button" id="enc-share-btn" class="enc-ghost-btn" hidden></button>
-          </div>
-        </div>
       </section>
 
       <div class="enc-layout">

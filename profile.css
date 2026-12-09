@@ -169,9 +169,9 @@ button { cursor: pointer; }
 
 /* ---------- Layout ---------- */
 .enc-root {
-  max-width: 1320px;
+  max-width: 1400px;
   margin: 0 auto;
-  padding: 20px max(16px, env(safe-area-inset-right)) 100px max(16px, env(safe-area-inset-left));
+  padding: 14px max(18px, env(safe-area-inset-right)) 90px max(18px, env(safe-area-inset-left));
 }
 
 .enc-center-card {
@@ -308,75 +308,75 @@ button { cursor: pointer; }
 .enc-hero {
   position: relative;
   overflow: hidden;
-  padding: 22px;
-  border-radius: 24px;
+  padding: 16px 20px;
+  border-radius: 20px;
   border: 1px solid var(--accent-line);
   background:
-    radial-gradient(500px 260px at 100% 0%, color-mix(in srgb, var(--accent) 30%, transparent), transparent 70%),
+    radial-gradient(460px 220px at 100% 0%, color-mix(in srgb, var(--accent) 26%, transparent), transparent 70%),
     linear-gradient(160deg, var(--surface-2), var(--surface-solid));
   box-shadow: var(--shadow);
   margin-bottom: 18px;
 }
 
-.enc-hero-main { display: flex; align-items: center; gap: 16px; }
+.enc-hero-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
 
 .enc-hero-icon {
   flex: none;
-  width: 78px;
-  height: 78px;
+  width: 54px;
+  height: 54px;
   display: grid;
   place-items: center;
-  font-size: 2.8rem;
-  border-radius: 22px;
+  font-size: 2rem;
+  border-radius: 16px;
   background: color-mix(in srgb, var(--accent) 22%, transparent);
   border: 1px solid var(--accent-line);
 }
 
-.enc-hero-text { flex: 1; min-width: 0; }
-.enc-hero-kicker { margin: 0; color: var(--muted); font-size: 0.85rem; }
-.enc-hero-text h1 { margin: 2px 0 4px; font-size: clamp(1.4rem, 3vw, 2rem); }
-.enc-hero-hint { margin: 0; font-size: 0.9rem; color: color-mix(in srgb, var(--accent) 75%, #fff); font-weight: 600; }
+.enc-hero-text { flex: 1; min-width: 200px; }
+.enc-hero-title-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.enc-hero-text h1 { margin: 0; font-size: clamp(1.25rem, 2.4vw, 1.65rem); }
+.enc-hero-kicker { margin: 0; color: var(--muted); font-size: 0.84rem; }
+.enc-hero-hint { margin: 3px 0 0; font-size: 0.86rem; color: color-mix(in srgb, var(--accent) 75%, #fff); font-weight: 600; }
 
-.enc-level-medal {
-  flex: none;
+.enc-hero-side {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 10px 14px;
-  border-radius: 18px;
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid var(--border-strong);
-  min-width: 92px;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
-.enc-level-medal .medal-icon { font-size: 1.9rem; }
-.enc-level-medal .medal-label { font-weight: 800; font-size: 0.95rem; }
-.enc-level-medal .medal-sub { font-size: 0.7rem; color: var(--muted); }
 
 .enc-milestones {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 8px;
-  margin: 20px 0 16px;
+  margin: 14px 0 0;
 }
 .enc-milestone {
   position: relative;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
-  gap: 2px;
-  padding: 10px 6px;
-  border-radius: 14px;
+  justify-content: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 11px;
   background: rgba(0, 0, 0, 0.18);
   border: 1px dashed var(--border-strong);
   text-align: center;
   filter: grayscale(1);
   opacity: 0.55;
-  transition: all 0.3s ease;
+  transition: all 0.25s ease;
 }
-.enc-milestone .ms-icon { font-size: 1.4rem; }
+.enc-milestone .ms-icon { font-size: 1.1rem; }
 .enc-milestone .ms-label { font-size: 0.82rem; font-weight: 700; }
-.enc-milestone .ms-min { font-size: 0.68rem; color: var(--muted); }
+.enc-milestone .ms-min { font-size: 0.72rem; color: var(--muted); }
 .enc-milestone.reached {
   filter: none;
   opacity: 1;
@@ -385,30 +385,22 @@ button { cursor: pointer; }
   background: var(--accent-soft);
 }
 .enc-milestone.current {
-  box-shadow: 0 0 0 2px var(--accent), 0 8px 18px color-mix(in srgb, var(--accent) 30%, transparent);
+  box-shadow: 0 0 0 2px var(--accent), 0 6px 14px color-mix(in srgb, var(--accent) 26%, transparent);
 }
 
-.enc-hero-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.enc-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+.enc-stats { display: flex; gap: 6px; flex-wrap: wrap; }
 .enc-stat {
   display: flex;
   align-items: baseline;
-  gap: 6px;
-  padding: 7px 12px;
-  border-radius: 12px;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border);
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--muted);
 }
-.enc-stat b { font-size: 1.1rem; color: var(--text); }
+.enc-stat b { font-size: 0.98rem; color: var(--text); }
 
 .enc-hero-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .enc-field-switcher {
@@ -430,8 +422,8 @@ button { cursor: pointer; }
 /* ---------- Groups + content ---------- */
 .enc-layout {
   display: grid;
-  grid-template-columns: 250px 1fr;
-  gap: 18px;
+  grid-template-columns: 295px 1fr;
+  gap: 20px;
   align-items: start;
 }
 
@@ -495,17 +487,25 @@ button { cursor: pointer; }
 
 .enc-icon-btn {
   flex: none;
-  width: 30px;
-  height: 30px;
+  width: 0;
+  height: 28px;
   display: grid;
   place-items: center;
   border: none;
   border-radius: 8px;
   background: transparent;
-  font-size: 0.8rem;
-  opacity: 0.7;
+  font-size: 0.78rem;
+  opacity: 0;
+  overflow: hidden;
+  padding: 0;
+  transition: width 0.15s ease, opacity 0.15s ease, background 0.15s ease;
 }
-.enc-icon-btn:hover { opacity: 1; background: rgba(255, 255, 255, 0.08); }
+.enc-group-row:hover .enc-icon-btn,
+.enc-group-row.active .enc-icon-btn {
+  width: 28px;
+  opacity: 0.75;
+}
+.enc-icon-btn:hover { opacity: 1 !important; background: rgba(255, 255, 255, 0.08); }
 
 .enc-content { min-width: 0; }
 
@@ -522,18 +522,18 @@ button { cursor: pointer; }
 .enc-suggestion {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  margin-bottom: 16px;
-  border-radius: 16px;
+  gap: 10px;
+  padding: 8px 14px;
+  margin-bottom: 14px;
+  border-radius: 14px;
   background: linear-gradient(90deg, var(--accent-soft), rgba(255, 255, 255, 0.03));
   border: 1px dashed var(--accent-line);
   animation: fadeUp 0.35s ease;
 }
-.enc-suggestion-icon { font-size: 1.6rem; }
-.enc-suggestion-text { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.enc-suggestion-text .enc-muted { font-size: 0.76rem; }
-.enc-suggestion-text strong { font-size: 1rem; }
+.enc-suggestion-icon { font-size: 1.3rem; }
+.enc-suggestion-text { flex: 1; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.enc-suggestion-text .enc-muted { font-size: 0.78rem; }
+.enc-suggestion-text strong { font-size: 0.94rem; }
 .enc-suggestion-actions { display: flex; gap: 6px; }
 
 /* ---------- Cards ---------- */
@@ -616,17 +616,66 @@ button { cursor: pointer; }
 .enc-add-card span { font-size: 2rem; color: var(--accent); }
 .enc-add-card:hover { background: var(--accent-soft); color: var(--text); }
 
-.enc-empty-state {
+.enc-empty-canvas {
   grid-column: 1 / -1;
-  text-align: center;
-  padding: 44px 16px;
-  border-radius: var(--radius);
-  border: 2px dashed var(--border-strong);
-  background: rgba(255, 255, 255, 0.02);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
-.enc-empty-icon { font-size: 3.4rem; margin-bottom: 6px; animation: float 3s ease-in-out infinite; }
-.enc-empty-state h3 { margin: 0 0 6px; }
-.enc-empty-state p { margin: 0 0 16px; color: var(--muted); }
+.enc-empty-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+}
+.enc-empty-icon { font-size: 2rem; flex: none; }
+.enc-empty-head h3 { margin: 0 0 2px; font-size: 1rem; }
+.enc-empty-head p { margin: 0; color: var(--muted); font-size: 0.84rem; }
+
+.enc-ghost-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 14px;
+}
+.enc-ghost-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 220px;
+  padding: 12px;
+  border-radius: var(--radius);
+  border: 1px dashed var(--border);
+  background: rgba(255, 255, 255, 0.015);
+  opacity: 0.45;
+}
+.enc-ghost-slot .gs-media {
+  flex: 1;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+.enc-ghost-slot .gs-line {
+  height: 10px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.05);
+}
+.enc-ghost-slot .gs-line.short { width: 60%; }
+.enc-ghost-slot-action {
+  opacity: 1;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  border: 2px dashed var(--accent-line);
+  background: var(--accent-soft);
+  color: var(--text);
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+.enc-ghost-slot-action span { font-size: 2rem; color: var(--accent); line-height: 1; }
+.enc-ghost-slot-action strong { font-size: 0.95rem; }
+.enc-ghost-slot-action small { font-size: 0.76rem; color: var(--muted); }
+.enc-ghost-slot-action:hover { transform: translateY(-3px); background: color-mix(in srgb, var(--accent) 22%, transparent); }
 
 /* ---------- FAB ---------- */
 .enc-fab {
@@ -922,14 +971,14 @@ button { cursor: pointer; }
 
 @media (max-width: 640px) {
   .enc-hide-sm { display: none; }
-  .enc-hero { padding: 16px; }
+  .enc-hero { padding: 14px; }
   .enc-hero-main { flex-wrap: wrap; }
-  .enc-hero-icon { width: 60px; height: 60px; font-size: 2.1rem; }
-  .enc-level-medal { flex-direction: row; gap: 8px; width: 100%; justify-content: center; }
+  .enc-hero-icon { width: 48px; height: 48px; font-size: 1.7rem; }
+  .enc-hero-side { width: 100%; justify-content: space-between; }
   .enc-milestones { gap: 5px; }
-  .enc-milestone { padding: 8px 2px; }
+  .enc-milestone { padding: 7px 4px; flex-direction: column; gap: 2px; }
   .enc-milestone .ms-min { display: none; }
-  .enc-cards-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .enc-cards-grid, .enc-ghost-slots { grid-template-columns: repeat(2, 1fr); gap: 10px; }
   .enc-item-form-grid { grid-template-columns: 1fr; }
   .enc-photo-col .enc-dropzone { aspect-ratio: 16 / 10; }
   .enc-smart-fields { grid-template-columns: 1fr; }
