@@ -3,9 +3,11 @@
 const FIELDS = {
   birds: {
     icon: '🦅',
+    color: '#60a5fa',
     name: 'الطيور',
     desc: 'توثيق أنواع الطيور، مواطنها الطبيعية، غذائها، وخصائصها المميزة.',
     starterGroups: ['طيور جارحة', 'طيور مغردة', 'طيور مائية'],
+    suggestions: ['الصقر الحر', 'الهدهد', 'البلبل', 'النورس', 'البومة البيضاء', 'طائر الفلامنجو'],
     titleLabel: 'اسم الطائر *',
     smartFields: [
       { key: 'habitat', label: 'الموطن / البيئة', placeholder: 'مثال: الجبال، السواحل…' },
@@ -15,9 +17,11 @@ const FIELDS = {
   },
   minerals: {
     icon: '💎',
+    color: '#a78bfa',
     name: 'المعادن والأحجار',
     desc: 'استكشاف الأحجار الكريمة والمعادن الطبيعية وأماكن تواجدها واستخداماتها.',
     starterGroups: ['أحجار كريمة', 'معادن طبيعية', 'صخور نادرة'],
+    suggestions: ['الفيروز', 'الكوارتز', 'العقيق اليماني', 'الزمرد', 'اللازورد', 'البيريت'],
     titleLabel: 'اسم المعدن أو الحجر *',
     smartFields: [
       { key: 'color', label: 'اللون / البريق', placeholder: 'مثال: أزرق شفاف…' },
@@ -27,9 +31,11 @@ const FIELDS = {
   },
   plants: {
     icon: '🌺',
+    color: '#34d399',
     name: 'النباتات والزهور',
     desc: 'جمع معلومات عن الزهور والنباتات، مواسمها، فوائدها، وطرق العناية بها.',
     starterGroups: ['زهور برية', 'نباتات عطرية', 'أشجار وشجيرات'],
+    suggestions: ['الخزامى', 'الياسمين', 'السدر', 'الأقحوان', 'الصبار', 'شجرة الزيتون'],
     titleLabel: 'اسم النبات أو الزهرة *',
     smartFields: [
       { key: 'season', label: 'الموسم / المناخ', placeholder: 'مثال: الربيع، صحراوي…' },
@@ -39,9 +45,11 @@ const FIELDS = {
   },
   coins: {
     icon: '🪙',
+    color: '#fbbf24',
     name: 'العملات',
     desc: 'أرشفة العملات التاريخية والورقية والتذكارية، دولها، وعصورها.',
     starterGroups: ['عملات إسلامية وتاريخية', 'عملات ورقية', 'عملات تذكارية'],
+    suggestions: ['الدينار الأموي', 'الريال الفضي ١٣٥٤هـ', 'الدرهم العباسي', 'جنيه ذهبي', 'قرش تاريخي'],
     titleLabel: 'اسم العملة أو الفئة *',
     smartFields: [
       { key: 'country', label: 'الدولة / العهد', placeholder: 'مثال: الدولة الأموية، السعودية…' },
@@ -51,9 +59,11 @@ const FIELDS = {
   },
   inventions: {
     icon: '💡',
+    color: '#f59e0b',
     name: 'الاختراعات',
     desc: 'توثيق الاختراعات والاكتشافات العلمية، مخترعيها، وأثرها في حياتنا.',
     starterGroups: ['اختراعات علمية', 'تقنيات حديثة', 'ابتكارات طبية وهندسية'],
+    suggestions: ['القمرة المظلمة', 'الإسطرلاب', 'المطبعة', 'المجهر', 'البطارية', 'المصباح الكهربائي'],
     titleLabel: 'اسم الاختراع *',
     smartFields: [
       { key: 'inventor', label: 'المخترع', placeholder: 'مثال: ابن الهيثم…' },
@@ -63,9 +73,11 @@ const FIELDS = {
   },
   marine: {
     icon: '🐋',
+    color: '#22d3ee',
     name: 'الكائنات البحرية',
     desc: 'التعرف على الكائنات البحرية من أسماك وشعاب مرجانية وثدييات بحرية.',
     starterGroups: ['أسماك', 'شعاب مرجانية ورخويات', 'ثدييات بحرية'],
+    suggestions: ['الدلفين', 'فرس البحر', 'الأخطبوط', 'سمكة المهرج', 'السلحفاة البحرية', 'المرجان الأحمر'],
     titleLabel: 'اسم الكائن البحري *',
     smartFields: [
       { key: 'habitat', label: 'الموطن / العمق', placeholder: 'مثال: البحر الأحمر، المياه العميقة…' },
@@ -75,9 +87,11 @@ const FIELDS = {
   },
   landmarks: {
     icon: '🏛️',
+    color: '#fb923c',
     name: 'المعالم التاريخية',
     desc: 'توثيق القلاع والمساجد والآثار والمعالم الحضارية عبر التاريخ.',
     starterGroups: ['قلاع وحصون', 'مساجد وآثار إسلامية', 'معالم حضارية قديمة'],
+    suggestions: ['مدائن صالح', 'قصر المصمك', 'الدرعية التاريخية', 'قلعة مارد', 'بئر هداج'],
     titleLabel: 'اسم المعلم *',
     smartFields: [
       { key: 'location', label: 'المدينة / الدولة', placeholder: 'مثال: العلا، السعودية…' },
@@ -87,9 +101,11 @@ const FIELDS = {
   },
   aircraft: {
     icon: '✈️',
+    color: '#38bdf8',
     name: 'الطائرات',
     desc: 'جمع بطاقات الطائرات المدنية والتاريخية والمروحية ومواصفاتها.',
     starterGroups: ['طائرات مدنية', 'طائرات تاريخية', 'طائرات مروحية وشراعية'],
+    suggestions: ['بوينغ ٧٤٧', 'إيرباص A380', 'كونكورد', 'طائرة الأخوين رايت', 'طائرة DC-3'],
     titleLabel: 'طراز الطائرة *',
     smartFields: [
       { key: 'maker', label: 'الشركة / الدولة', placeholder: 'مثال: بوينغ، إيرباص…' },
@@ -98,6 +114,13 @@ const FIELDS = {
     ]
   }
 };
+
+const LEVELS = [
+  { id: 'beginner', label: 'مبتدئ', icon: '🌱', min: 0, msg: 'بداية رائعة! كل بطاقة تضيفها تبني موسوعتك الخاصة.' },
+  { id: 'explorer', label: 'مستكشف', icon: '🧭', min: 5, msg: 'أصبحت مستكشفاً نشطاً! واصل جمع الاكتشافات الجديدة.' },
+  { id: 'researcher', label: 'باحث', icon: '🔬', min: 15, msg: 'تم فتح ميزة مشاركة موسوعتك مع بقية الأعضاء!' },
+  { id: 'expert', label: 'خبير', icon: '🏆', min: 30, msg: 'وصلت لأعلى رتبة! يمكنك الآن فتح مجال ثانٍ في موسوعتك.' }
+];
 
 const el = id => document.getElementById(id);
 
@@ -109,7 +132,7 @@ let state = {
   profile: null,
   groups: [],
   items: [],
-  level: { id: 'beginner', label: 'مبتدئ', rank: 1 },
+  level: LEVELS[0],
   isAdmin: false,
   activeFieldId: null,
   activeGroupId: null,
@@ -118,7 +141,10 @@ let state = {
   pendingIsSecondary: false,
   editingItemId: null,
   pendingPhotoBlob: null,
-  existingPhotoKey: null
+  existingPhotoKey: null,
+  photoRemoved: false,
+  suggestionIdx: 0,
+  lastRank: null
 };
 
 function authHeaders(extra = {}) {
@@ -133,19 +159,18 @@ function authHeaders(extra = {}) {
   return h;
 }
 
+function setThemeColor(hex) {
+  document.documentElement.style.setProperty('--accent', hex || '#d4ab5a');
+}
+
 function showSection(id) {
   for (const s of ['enc-login-view', 'enc-status-view', 'enc-onboarding-view', 'enc-workspace']) {
     el(s).hidden = s !== id;
   }
 }
 
-function openModal(id) {
-  el(id).hidden = false;
-}
-
-function closeModal(id) {
-  el(id).hidden = true;
-}
+function openModal(id) { el(id).hidden = false; }
+function closeModal(id) { el(id).hidden = true; }
 
 document.querySelectorAll('[data-close]').forEach(btn => {
   btn.onclick = () => closeModal(btn.getAttribute('data-close'));
@@ -156,6 +181,89 @@ document.querySelectorAll('.enc-modal-backdrop').forEach(backdrop => {
     if (e.target === backdrop) backdrop.hidden = true;
   };
 });
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.enc-modal-backdrop:not([hidden])').forEach(m => { m.hidden = true; });
+  }
+});
+
+function toast(msg, isError = false) {
+  const wrap = el('enc-toasts');
+  const node = document.createElement('div');
+  node.className = 'enc-toast' + (isError ? ' error' : '');
+  node.textContent = msg;
+  wrap.append(node);
+  setTimeout(() => node.remove(), 3200);
+}
+
+function askDialog({ title, msg = '', inputValue = null, confirmText = 'تأكيد', danger = false }) {
+  return new Promise(resolve => {
+    el('enc-dialog-title').textContent = title;
+    el('enc-dialog-msg').textContent = msg;
+    el('enc-dialog-msg').hidden = !msg;
+    const inp = el('enc-dialog-input');
+    inp.hidden = inputValue === null;
+    if (inputValue !== null) {
+      inp.value = inputValue;
+      setTimeout(() => inp.focus(), 40);
+    }
+    const okBtn = el('enc-dialog-ok');
+    okBtn.textContent = confirmText;
+    okBtn.className = danger ? 'enc-danger-btn' : 'enc-primary-btn';
+
+    const done = val => {
+      closeModal('enc-dialog');
+      resolve(val);
+    };
+    okBtn.onclick = () => done(inputValue !== null ? inp.value.trim() : true);
+    el('enc-dialog-cancel').onclick = () => done(null);
+    inp.onkeydown = e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        okBtn.click();
+      }
+    };
+    openModal('enc-dialog');
+  });
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function levelInfo(count) {
+  let lv = LEVELS[0];
+  for (const candidate of LEVELS) {
+    if (count >= candidate.min) lv = candidate;
+  }
+  return lv;
+}
+
+function maybeCelebrateLevelUp(newLevel) {
+  if (state.readOnlyOwner) return;
+  const rank = LEVELS.findIndex(l => l.id === newLevel.id) + 1;
+  if (state.lastRank !== null && rank > state.lastRank) {
+    el('enc-levelup-icon').textContent = newLevel.icon;
+    el('enc-levelup-title').textContent = newLevel.label;
+    el('enc-levelup-msg').textContent = newLevel.msg;
+    const conf = document.querySelector('#enc-levelup .enc-confetti');
+    conf.replaceChildren();
+    ['✨', '🌟', '🎉', '⭐', '🎊'].forEach((sym, i) => {
+      const s = document.createElement('span');
+      s.textContent = sym;
+      s.style.right = `${10 + i * 20}%`;
+      s.style.animationDelay = `${i * 0.25}s`;
+      conf.append(s);
+    });
+    openModal('enc-levelup');
+  }
+  state.lastRank = rank;
+}
 
 async function loadMyEncyclopedia() {
   if (!currentUser || !currentPin) {
@@ -186,14 +294,18 @@ async function loadMyEncyclopedia() {
     state.profile = data.profile;
     state.groups = data.groups || [];
     state.items = data.items || [];
-    state.level = data.level || { id: 'beginner', label: 'مبتدئ', rank: 1 };
+    state.level = levelInfo(state.items.length);
     state.isAdmin = Boolean(data.isAdmin);
     state.readOnlyOwner = null;
 
-    renderTopMeta();
+    el('enc-user-meta').hidden = false;
+    el('enc-username-badge').textContent = currentUser;
+
     if (!state.profile) {
+      setThemeColor('#d4ab5a');
       renderOnboarding(false);
     } else {
+      maybeCelebrateLevelUp(state.level);
       if (!state.activeFieldId || (state.activeFieldId !== state.profile.field_id && state.activeFieldId !== state.profile.secondary_field_id)) {
         state.activeFieldId = state.profile.field_id;
       }
@@ -205,33 +317,14 @@ async function loadMyEncyclopedia() {
   }
 }
 
-function renderTopMeta() {
-  el('enc-user-meta').hidden = false;
-  el('enc-username-badge').textContent = state.readOnlyOwner ? `${state.readOnlyOwner} (عرض)` : currentUser;
-  el('enc-level-badge').textContent = `المستوى: ${state.level.label}`;
-  el('enc-count-badge').textContent = `${state.items.length} بطاقة`;
-
-  const shareBtn = el('enc-share-btn');
-  if (state.profile && !state.readOnlyOwner) {
-    shareBtn.hidden = false;
-    if (state.items.length < 15) {
-      shareBtn.className = 'enc-top-btn';
-      shareBtn.textContent = '🔒 المشاركة (تفتح عند مستوى باحث)';
-      shareBtn.title = 'اجمع ١٥ بطاقة للوصول إلى مستوى باحث وفتح المشاركة';
-    } else if (state.profile.is_shared) {
-      shareBtn.className = 'enc-top-btn is-shared';
-      shareBtn.textContent = '🌐 مشاركة الموسوعة: مفعّلة';
-    } else {
-      shareBtn.className = 'enc-top-btn';
-      shareBtn.textContent = '🔒 موسوعتي خاصة (اضغط للمشاركة)';
-    }
-  } else {
-    shareBtn.hidden = true;
-  }
-}
-
 function renderOnboarding(isSecondary) {
   showSection('enc-onboarding-view');
+  el('enc-onb-title').textContent = isSecondary ? 'اختر مجالك الثاني (مكافأة خبير)' : 'ابدأ رحلتك كمستكشف';
+  el('enc-onb-sub').textContent = isSecondary
+    ? 'بفضل وصولك لمستوى خبير، يمكنك الآن فتح موسوعة جديدة إلى جانب موسوعتك الأولى.'
+    : 'اختر مجالاً واحداً تحبه، وابنِ موسوعتك الخاصة بطاقةً بعد بطاقة.';
+  el('enc-onb-note').hidden = isSecondary;
+
   const grid = el('enc-fields-grid');
   grid.replaceChildren();
   Object.entries(FIELDS).forEach(([fieldId, def]) => {
@@ -241,12 +334,12 @@ function renderOnboarding(isSecondary) {
     const card = document.createElement('button');
     card.type = 'button';
     card.className = 'enc-field-card';
+    card.style.setProperty('--card-accent', def.color);
     card.innerHTML = `
-      <div class="enc-field-card-top">
-        <span class="enc-field-card-icon">${def.icon}</span>
-        <span>${def.name}</span>
-      </div>
+      <div class="enc-field-card-icon">${def.icon}</div>
+      <div class="enc-field-card-name">${def.name}</div>
       <p>${def.desc}</p>
+      <span class="enc-field-card-cta">استكشف المجال ←</span>
     `;
     card.onclick = () => openFieldConfirmModal(fieldId, isSecondary);
     grid.append(card);
@@ -257,7 +350,9 @@ function openFieldConfirmModal(fieldId, isSecondary) {
   const def = FIELDS[fieldId];
   state.pendingFieldId = fieldId;
   state.pendingIsSecondary = isSecondary;
-  el('enc-field-modal-title').textContent = `${def.icon} ${def.name}`;
+  setThemeColor(def.color);
+  el('enc-field-modal-icon').textContent = def.icon;
+  el('enc-field-modal-title').textContent = def.name;
   el('enc-field-modal-desc').textContent = def.desc;
 
   const gWrap = el('enc-field-modal-groups');
@@ -279,8 +374,8 @@ function openFieldConfirmModal(fieldId, isSecondary) {
   });
 
   el('enc-field-modal-warn').textContent = isSecondary
-    ? 'مكافأة وصولك لمستوى خبير: يمكنك إضافة هذا المجال الثاني لموسوعتك الآن.'
-    : 'تنبيه: اختيار المجال نهائي ولا يمكن تغييره أو فتح مجال آخر إلا بعد وصولك إلى مستوى «خبير» (٣٠ بطاقة).';
+    ? 'سيُضاف هذا المجال إلى حسابك فوراً مع مجموعاته المبدئية.'
+    : '⚠️ اختيارك نهائي ولا يمكن تغييره أو فتح مجال آخر إلا عند وصولك إلى مستوى «خبير» (٣٠ بطاقة).';
   openModal('enc-field-modal');
 }
 
@@ -293,27 +388,66 @@ el('enc-confirm-field-btn').onclick = async () => {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.ok) {
-    alert(data.error || 'تعذر حفظ المجال.');
+    toast(data.error || 'تعذر حفظ المجال.', true);
     return;
   }
   closeModal('enc-field-modal');
   state.activeFieldId = state.pendingFieldId;
+  state.lastRank = 1;
+  toast('تم إنشاء موسوعتك بنجاح!');
   await loadMyEncyclopedia();
 };
 
 function renderWorkspace() {
   showSection('enc-workspace');
   const readOnly = Boolean(state.readOnlyOwner);
+  const def = FIELDS[state.activeFieldId] || FIELDS.birds;
+  setThemeColor(def.color);
+
   el('enc-readonly-banner').hidden = !readOnly;
   if (readOnly) {
-    el('enc-readonly-label').textContent = `أنت تتصفح موسوعة: ${state.readOnlyOwner} (للقراءة فقط)`;
+    el('enc-readonly-label').textContent = `أنت تتصفح موسوعة ${state.readOnlyOwner} (للقراءة فقط)`;
   }
 
-  const def = FIELDS[state.activeFieldId] || FIELDS.birds;
-  el('enc-active-field-icon').textContent = def.icon;
-  el('enc-active-field-name').textContent = def.name;
+  // Hero
+  el('enc-hero-icon').textContent = def.icon;
+  el('enc-hero-title').textContent = readOnly ? `موسوعة ${state.readOnlyOwner}` : `موسوعة ${currentUser}`;
+  el('enc-hero-field').textContent = def.name;
+  el('enc-hero-hint').textContent = getEncouragementLine();
 
-  // Field switcher if secondary field exists
+  const lv = levelInfo(state.items.length);
+  el('enc-hero-level').innerHTML = `
+    <span class="medal-icon">${lv.icon}</span>
+    <span class="medal-label">${lv.label}</span>
+    <span class="medal-sub">المستوى الحالي</span>
+  `;
+
+  // 4-stage milestone path
+  const msWrap = el('enc-milestones');
+  msWrap.replaceChildren();
+  LEVELS.forEach(m => {
+    const reached = state.items.length >= m.min;
+    const isCurrent = lv.id === m.id;
+    const node = document.createElement('div');
+    node.className = 'enc-milestone' + (reached ? ' reached' : '') + (isCurrent ? ' current' : '');
+    node.innerHTML = `
+      <span class="ms-icon">${m.icon}</span>
+      <span class="ms-label">${m.label}</span>
+      <span class="ms-min">${m.min === 0 ? 'البداية' : `${m.min}+ بطاقة`}</span>
+    `;
+    msWrap.append(node);
+  });
+
+  // Stats
+  const activeGroups = state.groups.filter(g => g.field_id === state.activeFieldId);
+  const photosCount = state.items.filter(it => Boolean(it.photo_key)).length;
+  el('enc-stats').innerHTML = `
+    <span class="enc-stat"><b>${state.items.length}</b> بطاقة موثقة</span>
+    <span class="enc-stat"><b>${activeGroups.length}</b> مجموعات</span>
+    <span class="enc-stat"><b>${photosCount}</b> صور</span>
+  `;
+
+  // Field switcher
   const switcher = el('enc-field-switcher');
   switcher.replaceChildren();
   if (state.profile?.secondary_field_id) {
@@ -340,29 +474,36 @@ function renderWorkspace() {
   unlockBtn.hidden = readOnly || Boolean(state.profile?.secondary_field_id) || state.items.length < 30;
   unlockBtn.onclick = () => renderOnboarding(true);
 
-  renderDiscoveryBadges();
+  const shareBtn = el('enc-share-btn');
+  if (!readOnly && state.profile) {
+    shareBtn.hidden = false;
+    if (state.items.length < 15) {
+      shareBtn.className = 'enc-ghost-btn is-locked';
+      shareBtn.textContent = '🔒 المشاركة (عند مستوى باحث)';
+    } else if (state.profile.is_shared) {
+      shareBtn.className = 'enc-ghost-btn is-shared';
+      shareBtn.textContent = '🌐 المشاركة مفعّلة';
+    } else {
+      shareBtn.className = 'enc-ghost-btn';
+      shareBtn.textContent = '🔒 خاصة — اضغط للمشاركة';
+    }
+  } else {
+    shareBtn.hidden = true;
+  }
+
+  el('enc-fab').hidden = readOnly;
   renderGroupsSidebar(readOnly);
+  renderSuggestion(readOnly);
   renderCardsArea(readOnly);
 }
 
-function renderDiscoveryBadges() {
-  const bar = el('enc-badges-bar');
-  bar.replaceChildren();
-  const total = state.items.length;
-  const groupCount = state.groups.length;
-  const badges = [];
-  if (total >= 1) badges.push('🌱 أول بطاقة');
-  if (groupCount >= 3) badges.push('🗂️ منظّم المجموعات');
-  if (total >= 5) badges.push('🧭 مستكشف');
-  if (total >= 15) badges.push('🔬 باحث');
-  if (total >= 30) badges.push('🏆 خبير الموسوعة');
-  if (!badges.length) badges.push('✨ ابدأ بإضافة أول بطاقة');
-  badges.forEach(b => {
-    const chip = document.createElement('span');
-    chip.className = 'enc-badge-chip';
-    chip.textContent = b;
-    bar.append(chip);
-  });
+function getEncouragementLine() {
+  const n = state.items.length;
+  if (n === 0) return 'أضف أول بطاقة من الاستديو لتبدأ رحلتك!';
+  if (n < 5) return `أضف ${5 - n} بطاقات لتصل إلى مستوى «مستكشف» 🧭`;
+  if (n < 15) return `تبقى ${15 - n} بطاقات لفتح ميزة المشاركة ومستوى «باحث» 🔬`;
+  if (n < 30) return `رائع! تبقى ${30 - n} بطاقات للوصول إلى رتبة «خبير» وفتح مجال ثانٍ 🏆`;
+  return 'أنت خبير متمرّس! موسوعتك مصدر إلهام للجميع 🏆';
 }
 
 function renderGroupsSidebar(readOnly) {
@@ -381,7 +522,7 @@ function renderGroupsSidebar(readOnly) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'enc-group-btn';
-    btn.innerHTML = `<span>${escapeHtml(g.name)}</span><span class="enc-group-count">${count}</span>`;
+    btn.innerHTML = `<span class="g-name">${escapeHtml(g.name)}</span><span class="enc-group-count">${count}</span>`;
     btn.onclick = () => {
       state.activeGroupId = g.id;
       renderGroupsSidebar(readOnly);
@@ -393,17 +534,20 @@ function renderGroupsSidebar(readOnly) {
       const renameBtn = document.createElement('button');
       renameBtn.type = 'button';
       renameBtn.className = 'enc-icon-btn';
-      renameBtn.title = 'تعديل اسم المجموعة';
+      renameBtn.title = 'تعديل الاسم';
       renameBtn.textContent = '✏️';
       renameBtn.onclick = async () => {
-        const nextName = prompt('اسم المجموعة الجديد:', g.name);
-        if (!nextName || !nextName.trim()) return;
+        const nextName = await askDialog({ title: 'تعديل اسم المجموعة', inputValue: g.name, confirmText: 'حفظ' });
+        if (!nextName) return;
         const r = await fetch('/api/encyclopedia/groups', {
           method: 'PATCH',
           headers: authHeaders({ 'Content-Type': 'application/json' }),
-          body: JSON.stringify({ id: g.id, name: nextName.trim() })
+          body: JSON.stringify({ id: g.id, name: nextName })
         });
-        if (r.ok) await loadMyEncyclopedia();
+        if (r.ok) {
+          toast('تم تعديل اسم المجموعة');
+          await loadMyEncyclopedia();
+        }
       };
 
       const delBtn = document.createElement('button');
@@ -412,7 +556,13 @@ function renderGroupsSidebar(readOnly) {
       delBtn.title = 'حذف المجموعة';
       delBtn.textContent = '🗑️';
       delBtn.onclick = async () => {
-        if (!confirm(`حذف مجموعة "${g.name}" وجميع بطاقاتها؟`)) return;
+        const ok = await askDialog({
+          title: `حذف مجموعة "${g.name}"؟`,
+          msg: count ? `سيتم حذف ${count} بطاقة بداخلها أيضاً.` : '',
+          confirmText: 'حذف',
+          danger: true
+        });
+        if (!ok) return;
         const r = await fetch('/api/encyclopedia/groups', {
           method: 'DELETE',
           headers: authHeaders({ 'Content-Type': 'application/json' }),
@@ -420,6 +570,7 @@ function renderGroupsSidebar(readOnly) {
         });
         if (r.ok) {
           if (state.activeGroupId === g.id) state.activeGroupId = null;
+          toast('تم حذف المجموعة');
           await loadMyEncyclopedia();
         }
       };
@@ -429,155 +580,227 @@ function renderGroupsSidebar(readOnly) {
   });
 }
 
+function renderSuggestion(readOnly) {
+  const box = el('enc-suggestion');
+  if (readOnly || !state.activeGroupId) {
+    box.hidden = true;
+    return;
+  }
+  const def = FIELDS[state.activeFieldId];
+  const existingTitles = new Set(state.items.map(i => i.title.trim()));
+  const pool = (def?.suggestions || []).filter(s => !existingTitles.has(s));
+  if (!pool.length) {
+    box.hidden = true;
+    return;
+  }
+  const pick = pool[state.suggestionIdx % pool.length];
+  box.hidden = false;
+  el('enc-suggestion-name').textContent = pick;
+  el('enc-suggestion-add').onclick = () => openItemModal(null, pick);
+  el('enc-suggestion-next').onclick = () => {
+    state.suggestionIdx++;
+    renderSuggestion(readOnly);
+  };
+}
+
 function renderCardsArea(readOnly) {
   const activeGroup = state.groups.find(g => g.id === state.activeGroupId);
   const groupItems = activeGroup ? state.items.filter(it => it.group_id === activeGroup.id) : [];
   el('enc-active-group-name').textContent = activeGroup ? activeGroup.name : 'لا توجد مجموعات';
-  el('enc-active-group-count').textContent = activeGroup ? `${groupItems.length} بطاقة موثقة` : '';
+  el('enc-active-group-count').textContent = activeGroup ? `${groupItems.length} بطاقة` : '';
   el('enc-add-item-btn').hidden = readOnly || !activeGroup;
 
   const grid = el('enc-cards-grid');
   grid.replaceChildren();
+  const def = FIELDS[state.activeFieldId] || FIELDS.birds;
+
   if (!groupItems.length) {
     const empty = document.createElement('div');
     empty.className = 'enc-empty-state';
-    empty.textContent = readOnly ? 'لا توجد بطاقات في هذه المجموعة بعد.' : 'هذه المجموعة فارغة — أضف أول بطاقة من الاستديو لتبدأ الاكتشاف!';
+    empty.innerHTML = `
+      <div class="enc-empty-icon">${def.icon}</div>
+      <h3>${readOnly ? 'لا توجد بطاقات هنا بعد' : 'هذه المجموعة تنتظر أول اكتشاف'}</h3>
+      <p>${readOnly ? 'لم يضف صاحب الموسوعة بطاقات في هذه المجموعة.' : 'أضف صورة من الاستديو واكتب معلوماتها لتكسب نقاط تقدمك.'}</p>
+      ${readOnly || !activeGroup ? '' : '<button type="button" id="enc-empty-add" class="enc-primary-btn">＋ أضف أول بطاقة</button>'}
+    `;
     grid.append(empty);
+    const emptyBtn = el('enc-empty-add');
+    if (emptyBtn) emptyBtn.onclick = () => openItemModal(null);
     return;
   }
 
-  const def = FIELDS[state.activeFieldId] || FIELDS.birds;
-  groupItems.forEach(item => {
-    let parsedFields = {};
-    try {
-      parsedFields = JSON.parse(item.fields_json || '{}');
-    } catch {}
+  groupItems.forEach((item, idx) => {
+    let parsed = {};
+    try { parsed = JSON.parse(item.fields_json || '{}'); } catch {}
+    const firstVal = def.smartFields.map(sf => parsed[sf.key]).find(Boolean) || '';
 
-    const card = document.createElement('article');
+    const card = document.createElement('button');
+    card.type = 'button';
     card.className = 'enc-card';
+    card.style.animationDelay = `${Math.min(idx * 40, 320)}ms`;
 
-    const imgWrap = document.createElement('div');
-    imgWrap.className = 'enc-card-img-wrap';
+    const media = document.createElement('div');
+    media.className = 'enc-card-media';
     if (item.photo_key) {
       const img = document.createElement('img');
       img.src = `/api/encyclopedia/photo/${encodeURIComponent(item.photo_key)}`;
       img.alt = item.title;
       img.loading = 'lazy';
-      imgWrap.append(img);
-      imgWrap.onclick = () => {
-        el('enc-lightbox-img').src = img.src;
-        el('enc-lightbox-caption').textContent = item.title;
-        openModal('enc-lightbox');
-      };
+      media.append(img);
     } else {
-      const placeholder = document.createElement('span');
-      placeholder.className = 'enc-card-no-img';
-      placeholder.textContent = def.icon;
-      imgWrap.append(placeholder);
+      const ph = document.createElement('span');
+      ph.className = 'enc-card-placeholder';
+      ph.textContent = def.icon;
+      media.append(ph);
+    }
+    if (item.notes) {
+      const b = document.createElement('span');
+      b.className = 'enc-card-badge';
+      b.textContent = '📝';
+      media.append(b);
     }
 
     const body = document.createElement('div');
     body.className = 'enc-card-body';
+    body.innerHTML = `
+      <h4 class="enc-card-title">${escapeHtml(item.title)}</h4>
+      ${firstVal ? `<span class="enc-card-sub">${escapeHtml(firstVal)}</span>` : ''}
+    `;
 
-    const title = document.createElement('h4');
-    title.className = 'enc-card-title';
-    title.textContent = item.title;
-    body.append(title);
-
-    const meta = document.createElement('div');
-    meta.className = 'enc-card-meta';
-    def.smartFields.forEach(sf => {
-      const val = parsedFields[sf.key];
-      if (!val) return;
-      const row = document.createElement('div');
-      row.className = 'enc-card-meta-row';
-      row.innerHTML = `<span class="enc-card-meta-label">${sf.label}:</span><span>${escapeHtml(val)}</span>`;
-      meta.append(row);
-    });
-    if (meta.children.length) body.append(meta);
-
-    if (item.notes) {
-      const notes = document.createElement('p');
-      notes.className = 'enc-card-notes';
-      notes.textContent = item.notes;
-      body.append(notes);
-    }
-
-    if (!readOnly) {
-      const actions = document.createElement('div');
-      actions.className = 'enc-card-actions';
-
-      const editBtn = document.createElement('button');
-      editBtn.type = 'button';
-      editBtn.textContent = '✏️ تعديل';
-      editBtn.onclick = () => openItemModal(item);
-
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'danger';
-      delBtn.textContent = '🗑️ حذف';
-      delBtn.onclick = async () => {
-        if (!confirm(`هل تريد حذف بطاقة "${item.title}"؟`)) return;
-        const r = await fetch('/api/encyclopedia/items', {
-          method: 'DELETE',
-          headers: authHeaders({ 'Content-Type': 'application/json' }),
-          body: JSON.stringify({ id: item.id })
-        });
-        if (r.ok) await loadMyEncyclopedia();
-      };
-
-      actions.append(editBtn, delBtn);
-      body.append(actions);
-    }
-
-    card.append(imgWrap, body);
+    card.append(media, body);
+    card.onclick = () => openViewModal(item, readOnly);
     grid.append(card);
   });
+
+  if (!readOnly && activeGroup) {
+    const addTile = document.createElement('button');
+    addTile.type = 'button';
+    addTile.className = 'enc-add-card';
+    addTile.innerHTML = '<span>＋</span>إضافة بطاقة جديدة';
+    addTile.onclick = () => openItemModal(null);
+    grid.append(addTile);
+  }
 }
 
-function escapeHtml(str) {
-  return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+function openViewModal(item, readOnly) {
+  const def = FIELDS[state.activeFieldId] || FIELDS.birds;
+  const grp = state.groups.find(g => g.id === item.group_id);
+  let parsed = {};
+  try { parsed = JSON.parse(item.fields_json || '{}'); } catch {}
+
+  const media = el('enc-view-media');
+  media.replaceChildren();
+  if (item.photo_key) {
+    const img = document.createElement('img');
+    img.src = `/api/encyclopedia/photo/${encodeURIComponent(item.photo_key)}`;
+    img.alt = item.title;
+    img.onclick = () => {
+      el('enc-lightbox-img').src = img.src;
+      openModal('enc-lightbox');
+    };
+    media.append(img);
+  } else {
+    const ph = document.createElement('span');
+    ph.className = 'enc-card-placeholder';
+    ph.textContent = def.icon;
+    media.append(ph);
+  }
+
+  el('enc-view-group').textContent = grp ? grp.name : def.name;
+  el('enc-view-title').textContent = item.title;
+
+  const dl = el('enc-view-fields');
+  dl.replaceChildren();
+  def.smartFields.forEach(sf => {
+    const val = parsed[sf.key];
+    if (!val) return;
+    const div = document.createElement('div');
+    div.innerHTML = `<dt>${sf.label}</dt><dd>${escapeHtml(val)}</dd>`;
+    dl.append(div);
+  });
+  dl.hidden = dl.children.length === 0;
+
+  const notesEl = el('enc-view-notes');
+  notesEl.textContent = item.notes || '';
+  notesEl.hidden = !item.notes;
+
+  el('enc-view-date').textContent = item.created_at ? `أُضيفت: ${new Date(item.created_at).toLocaleDateString('ar-SA')}` : '';
+
+  el('enc-view-actions').hidden = readOnly;
+  el('enc-view-edit').onclick = () => {
+    closeModal('enc-view-modal');
+    openItemModal(item);
+  };
+  el('enc-view-delete').onclick = async () => {
+    const ok = await askDialog({ title: `حذف "${item.title}"؟`, confirmText: 'حذف', danger: true });
+    if (!ok) return;
+    const r = await fetch('/api/encyclopedia/items', {
+      method: 'DELETE',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ id: item.id })
+    });
+    if (r.ok) {
+      closeModal('enc-view-modal');
+      toast('تم حذف البطاقة');
+      await loadMyEncyclopedia();
+    }
+  };
+  openModal('enc-view-modal');
 }
 
 el('enc-add-group-btn').onclick = async () => {
-  const name = prompt('اسم المجموعة الجديدة:');
-  if (!name || !name.trim()) return;
+  const name = await askDialog({ title: 'إضافة مجموعة جديدة', inputValue: '', confirmText: 'إنشاء' });
+  if (!name) return;
   const r = await fetch('/api/encyclopedia/groups', {
     method: 'POST',
     headers: authHeaders({ 'Content-Type': 'application/json' }),
-    body: JSON.stringify({ fieldId: state.activeFieldId, name: name.trim() })
+    body: JSON.stringify({ fieldId: state.activeFieldId, name })
   });
   const d = await r.json().catch(() => ({}));
   if (!r.ok || !d.ok) {
-    alert(d.error || 'تعذر إنشاء المجموعة.');
+    toast(d.error || 'تعذر إنشاء المجموعة.', true);
     return;
   }
   state.activeGroupId = d.id;
+  toast('تمت إضافة المجموعة');
   await loadMyEncyclopedia();
 };
 
-function openItemModal(existingItem = null) {
+function openItemModal(existingItem = null, prefillTitle = '') {
   const def = FIELDS[state.activeFieldId] || FIELDS.birds;
   state.editingItemId = existingItem ? existingItem.id : null;
   state.pendingPhotoBlob = null;
   state.existingPhotoKey = existingItem ? existingItem.photo_key : null;
+  state.photoRemoved = false;
 
-  el('enc-item-modal-title').textContent = existingItem ? 'تعديل البطاقة' : 'إضافة بطاقة جديدة';
+  el('enc-item-modal-title').textContent = existingItem ? 'تعديل البطاقة' : 'بطاقة اكتشاف جديدة';
   el('enc-item-title-label').textContent = def.titleLabel;
-  el('enc-item-title').value = existingItem ? existingItem.title : '';
+  el('enc-item-title').value = existingItem ? existingItem.title : prefillTitle;
   el('enc-item-notes').value = existingItem ? (existingItem.notes || '') : '';
   el('enc-item-photo-input').value = '';
 
-  const previewWrap = el('enc-item-photo-preview-wrap');
+  const sel = el('enc-item-group');
+  sel.replaceChildren();
+  state.groups.filter(g => g.field_id === state.activeFieldId).forEach(g => {
+    const opt = document.createElement('option');
+    opt.value = g.id;
+    opt.textContent = g.name;
+    sel.append(opt);
+  });
+  sel.value = existingItem ? existingItem.group_id : state.activeGroupId;
+
+  const preview = el('enc-item-photo-preview');
+  const hint = el('enc-dropzone-hint');
+  const rmBtn = el('enc-remove-photo-btn');
   if (existingItem?.photo_key) {
-    el('enc-item-photo-preview').src = `/api/encyclopedia/photo/${encodeURIComponent(existingItem.photo_key)}`;
-    previewWrap.hidden = false;
+    preview.src = `/api/encyclopedia/photo/${encodeURIComponent(existingItem.photo_key)}`;
+    preview.hidden = false;
+    hint.hidden = true;
+    rmBtn.hidden = false;
   } else {
-    previewWrap.hidden = true;
+    preview.hidden = true;
+    hint.hidden = false;
+    rmBtn.hidden = true;
   }
 
   let parsed = {};
@@ -602,9 +825,47 @@ function openItemModal(existingItem = null) {
   });
 
   openModal('enc-item-modal');
+  setTimeout(() => el('enc-item-title').focus(), 40);
 }
 
 el('enc-add-item-btn').onclick = () => openItemModal(null);
+el('enc-fab').onclick = () => openItemModal(null);
+
+el('enc-remove-photo-btn').onclick = () => {
+  state.pendingPhotoBlob = null;
+  state.existingPhotoKey = null;
+  state.photoRemoved = true;
+  el('enc-item-photo-preview').hidden = true;
+  el('enc-dropzone-hint').hidden = false;
+  el('enc-remove-photo-btn').hidden = true;
+  el('enc-item-photo-input').value = '';
+};
+
+async function handleSelectedFile(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  try {
+    const blob = await compressImage(file);
+    state.pendingPhotoBlob = blob;
+    state.photoRemoved = false;
+    el('enc-item-photo-preview').src = URL.createObjectURL(blob);
+    el('enc-item-photo-preview').hidden = false;
+    el('enc-dropzone-hint').hidden = true;
+    el('enc-remove-photo-btn').hidden = false;
+  } catch (err) {
+    toast(err.message || 'تعذر تجهيز الصورة', true);
+  }
+}
+
+el('enc-item-photo-input').onchange = e => handleSelectedFile(e.target.files?.[0]);
+
+const dz = el('enc-dropzone');
+dz.ondragover = e => { e.preventDefault(); dz.classList.add('dragging'); };
+dz.ondragleave = () => dz.classList.remove('dragging');
+dz.ondrop = e => {
+  e.preventDefault();
+  dz.classList.remove('dragging');
+  handleSelectedFile(e.dataTransfer?.files?.[0]);
+};
 
 async function compressImage(file) {
   return new Promise((resolve, reject) => {
@@ -626,8 +887,7 @@ async function compressImage(file) {
       const canvas = document.createElement('canvas');
       canvas.width = width;
       canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, width, height);
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
       canvas.toBlob(
         blob => (blob ? resolve(blob) : reject(new Error('تعذر ضغط الصورة'))),
         'image/jpeg',
@@ -642,26 +902,13 @@ async function compressImage(file) {
   });
 }
 
-el('enc-item-photo-input').onchange = async e => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  try {
-    const blob = await compressImage(file);
-    state.pendingPhotoBlob = blob;
-    el('enc-item-photo-preview').src = URL.createObjectURL(blob);
-    el('enc-item-photo-preview-wrap').hidden = false;
-  } catch (err) {
-    alert(err.message || 'تعذر تجهيز الصورة');
-  }
-};
-
 el('enc-item-form').onsubmit = async e => {
   e.preventDefault();
   const btn = el('enc-save-item-btn');
   btn.disabled = true;
   btn.textContent = 'جاري الحفظ…';
   try {
-    let photoKey = state.existingPhotoKey;
+    let photoKey = state.photoRemoved ? null : state.existingPhotoKey;
     if (state.pendingPhotoBlob) {
       const up = await fetch('/api/encyclopedia/upload-photo', {
         method: 'POST',
@@ -670,7 +917,7 @@ el('enc-item-form').onsubmit = async e => {
       });
       const upData = await up.json().catch(() => ({}));
       if (!up.ok || !upData.ok) {
-        alert(upData.error || 'تعذر رفع الصورة');
+        toast(upData.error || 'تعذر رفع الصورة', true);
         return;
       }
       photoKey = upData.photoKey;
@@ -682,12 +929,13 @@ el('enc-item-form').onsubmit = async e => {
       if (val) fields[inp.dataset.smartKey] = val;
     });
 
+    const chosenGroup = Number(el('enc-item-group').value) || state.activeGroupId;
     const payload = {
       ...(state.editingItemId ? { id: state.editingItemId } : {}),
       fieldId: state.activeFieldId,
-      groupId: state.activeGroupId,
+      groupId: chosenGroup,
       title: el('enc-item-title').value.trim(),
-      photoKey,
+      ...(photoKey !== undefined ? { photoKey } : {}),
       fields,
       notes: el('enc-item-notes').value.trim()
     };
@@ -699,10 +947,12 @@ el('enc-item-form').onsubmit = async e => {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) {
-      alert(data.error || 'تعذر حفظ البطاقة');
+      toast(data.error || 'تعذر حفظ البطاقة', true);
       return;
     }
+    state.activeGroupId = chosenGroup;
     closeModal('enc-item-modal');
+    toast(state.editingItemId ? 'تم تحديث البطاقة' : 'تمت إضافة البطاقة!');
     await loadMyEncyclopedia();
   } finally {
     btn.disabled = false;
@@ -713,7 +963,7 @@ el('enc-item-form').onsubmit = async e => {
 el('enc-share-btn').onclick = async () => {
   if (!state.profile) return;
   if (state.items.length < 15) {
-    alert('تفتح ميزة المشاركة عند الوصول إلى مستوى «باحث» (١٥ بطاقة).');
+    toast('تفتح ميزة المشاركة عند الوصول إلى مستوى «باحث» (١٥ بطاقة).');
     return;
   }
   const nextShared = !state.profile.is_shared;
@@ -724,11 +974,12 @@ el('enc-share-btn').onclick = async () => {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.ok) {
-    alert(data.error || 'تعذر تحديث حالة المشاركة.');
+    toast(data.error || 'تعذر تحديث حالة المشاركة.', true);
     return;
   }
   state.profile.is_shared = nextShared ? 1 : 0;
-  renderTopMeta();
+  toast(nextShared ? 'أصبحت موسوعتك متاحة للأعضاء 🌐' : 'أصبحت موسوعتك خاصة 🔒');
+  renderWorkspace();
 };
 
 el('enc-browse-btn').onclick = async () => {
@@ -748,18 +999,20 @@ el('enc-browse-btn').onclick = async () => {
     return;
   }
   data.profiles.forEach(p => {
-    const def = FIELDS[p.field_id] || { icon: '📘', name: p.field_id };
+    const def = FIELDS[p.field_id] || { icon: '📘', name: p.field_id, color: '#d4ab5a' };
+    const lv = levelInfo(Number(p.item_count || 0));
     const row = document.createElement('div');
     row.className = 'enc-browse-row';
     row.innerHTML = `
-      <div>
+      <div class="enc-avatar" style="--accent:${def.color}">${def.icon}</div>
+      <div class="enc-browse-info">
         <strong>${escapeHtml(p.username)}</strong>
-        <div class="enc-muted">${def.icon} ${def.name} · ${p.level.label} · ${p.item_count} بطاقة ${p.is_shared ? '' : '· 🔒 خاصة'}</div>
+        <span class="enc-muted enc-small">${def.name} · ${lv.icon} ${lv.label} · ${p.item_count} بطاقة ${p.is_shared ? '' : '· 🔒 خاصة'}</span>
       </div>
     `;
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'enc-small-btn';
+    btn.className = 'enc-chip-btn';
     btn.textContent = 'تصفح';
     btn.onclick = () => openOtherEncyclopedia(p.username);
     row.append(btn);
@@ -776,17 +1029,16 @@ async function openOtherEncyclopedia(target) {
   const res = await fetch(`/api/encyclopedia/view?target=${encodeURIComponent(target)}`, { headers: authHeaders() });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || !data.ok) {
-    alert(data.error || 'تعذر فتح الموسوعة.');
+    toast(data.error || 'تعذر فتح الموسوعة.', true);
     return;
   }
   state.profile = data.profile;
   state.groups = data.groups || [];
   state.items = data.items || [];
-  state.level = data.level;
+  state.level = levelInfo(state.items.length);
   state.readOnlyOwner = data.profile.username;
   state.activeFieldId = data.profile.field_id;
   state.activeGroupId = null;
-  renderTopMeta();
   renderWorkspace();
 }
 

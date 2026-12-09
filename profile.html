@@ -2,152 +2,197 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#132b2a">
-  <title>وَرَق | موسوعتي الشخصية</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0c1a19">
+  <title>وَرَق | موسوعتي</title>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="profile.css?v=1">
-  <script defer src="profile.js?v=1"></script>
+  <link rel="stylesheet" href="profile.css?v=2">
+  <script defer src="profile.js?v=2"></script>
 </head>
 <body>
+  <div class="enc-bg" aria-hidden="true"></div>
+
   <header class="enc-topbar">
-    <div class="enc-brand">
-      <a href="index.html" class="enc-back-link">← المجلات</a>
-      <h1>موسوعتي الشخصية</h1>
-    </div>
+    <a href="index.html" class="enc-back-link" aria-label="العودة إلى المجلات">
+      <span aria-hidden="true">→</span> المجلات
+    </a>
+    <div class="enc-brand">📚 <span>موسوعتي</span></div>
     <div id="enc-user-meta" class="enc-user-meta" hidden>
-      <span id="enc-username-badge" class="enc-pill"></span>
-      <span id="enc-level-badge" class="enc-pill level"></span>
-      <span id="enc-count-badge" class="enc-pill count"></span>
-      <button type="button" id="enc-share-btn" class="enc-top-btn" hidden></button>
-      <button type="button" id="enc-browse-btn" class="enc-top-btn">🌐 موسوعات الأعضاء</button>
+      <button type="button" id="enc-browse-btn" class="enc-ghost-btn" title="موسوعات الأعضاء">🌐 <span class="enc-hide-sm">موسوعات الأعضاء</span></button>
+      <span id="enc-username-badge" class="enc-user-chip"></span>
     </div>
   </header>
 
   <main id="enc-root" class="enc-root">
-    <!-- Login gate -->
+    <!-- Login -->
     <section id="enc-login-view" class="enc-center-card" hidden>
-      <h2>تسجيل الدخول للموسوعة الشخصية</h2>
-      <p class="enc-muted">سجّل دخولك بنفس حسابك في منصة وَرَق لبدء بناء موسوعتك الخاصة.</p>
+      <div class="enc-center-icon">🔐</div>
+      <h2>ادخل إلى موسوعتك</h2>
+      <p class="enc-muted">استخدم نفس اسمك ورقمك السري في منصة وَرَق.</p>
       <form id="enc-login-form" class="enc-login-form">
-        <input id="enc-login-name" type="text" maxlength="32" placeholder="اسم المستخدم…" autocomplete="username" required>
+        <input id="enc-login-name" type="text" maxlength="32" placeholder="اسم المستخدم" autocomplete="username" required>
         <input id="enc-login-pin" type="password" inputmode="numeric" maxlength="4" placeholder="الرقم السري (٤ أرقام)" autocomplete="current-password" required>
-        <button type="submit" class="enc-primary-btn">دخول</button>
+        <button type="submit" class="enc-primary-btn enc-block">دخول</button>
       </form>
       <div id="enc-login-error" class="enc-error" hidden></div>
     </section>
 
-    <!-- Status / waiting message -->
+    <!-- Status -->
     <section id="enc-status-view" class="enc-center-card" hidden>
+      <div class="enc-center-icon">⏳</div>
       <p id="enc-status-msg"></p>
       <a href="index.html" class="enc-primary-btn">العودة للمجلات</a>
     </section>
 
-    <!-- Field selection view -->
+    <!-- Onboarding -->
     <section id="enc-onboarding-view" class="enc-onboarding" hidden>
-      <div class="enc-onboarding-head">
-        <h2>اختر مجال موسوعتك الشخصية</h2>
-        <p>اختر <strong>مجالاً واحداً فقط</strong> لتبدأ بجمع صوره ومعلوماته وتكتشف عناصر جديدة تدريجياً. هذا الاختيار نهائي حتى تصل إلى مستوى <strong>«خبير»</strong> (٣٠ بطاقة).</p>
+      <div class="enc-onb-hero">
+        <h1 id="enc-onb-title">ابدأ رحلتك كمستكشف</h1>
+        <p id="enc-onb-sub">اختر مجالاً واحداً تحبه، وابنِ موسوعتك الخاصة بطاقةً بعد بطاقة.</p>
+        <ol class="enc-steps">
+          <li><span>١</span> اختر مجالك</li>
+          <li><span>٢</span> صوّر واجمع البطاقات</li>
+          <li><span>٣</span> ارتقِ حتى تصبح خبيراً</li>
+        </ol>
       </div>
       <div id="enc-fields-grid" class="enc-fields-grid"></div>
+      <p id="enc-onb-note" class="enc-onb-note">⚠️ اختيار المجال نهائي حتى تصل إلى مستوى «خبير».</p>
     </section>
 
-    <!-- Main workspace -->
+    <!-- Workspace -->
     <section id="enc-workspace" class="enc-workspace" hidden>
-      <aside class="enc-sidebar">
-        <div class="enc-sidebar-head">
-          <div class="enc-field-title-row">
-            <span id="enc-active-field-icon" class="enc-field-icon"></span>
-            <h2 id="enc-active-field-name"></h2>
+      <div id="enc-readonly-banner" class="enc-readonly-banner" hidden>
+        <span id="enc-readonly-label"></span>
+        <button type="button" id="enc-back-to-mine-btn" class="enc-ghost-btn">↩ العودة لموسوعتي</button>
+      </div>
+
+      <section class="enc-hero">
+        <div class="enc-hero-main">
+          <div id="enc-hero-icon" class="enc-hero-icon"></div>
+          <div class="enc-hero-text">
+            <p id="enc-hero-title" class="enc-hero-kicker"></p>
+            <h1 id="enc-hero-field"></h1>
+            <p id="enc-hero-hint" class="enc-hero-hint"></p>
           </div>
-          <div id="enc-field-switcher" class="enc-field-switcher" hidden></div>
-          <button type="button" id="enc-unlock-second-btn" class="enc-unlock-btn" hidden>✨ فتح مجال ثانٍ (مكافأة خبير)</button>
+          <div id="enc-hero-level" class="enc-level-medal"></div>
         </div>
 
-        <div id="enc-badges-bar" class="enc-badges-bar"></div>
+        <div id="enc-milestones" class="enc-milestones"></div>
 
-        <div class="enc-groups-head">
-          <span>المجموعات</span>
-          <button type="button" id="enc-add-group-btn" class="enc-small-btn">+ مجموعة</button>
-        </div>
-        <div id="enc-groups-list" class="enc-groups-list"></div>
-      </aside>
-
-      <section class="enc-content">
-        <div id="enc-readonly-banner" class="enc-readonly-banner" hidden>
-          <span id="enc-readonly-label"></span>
-          <button type="button" id="enc-back-to-mine-btn" class="enc-small-btn">العودة لموسوعتي</button>
-        </div>
-
-        <div class="enc-content-head">
-          <div>
-            <h3 id="enc-active-group-name">اختر مجموعة</h3>
-            <span id="enc-active-group-count" class="enc-muted"></span>
+        <div class="enc-hero-foot">
+          <div id="enc-stats" class="enc-stats"></div>
+          <div class="enc-hero-actions">
+            <div id="enc-field-switcher" class="enc-field-switcher" hidden></div>
+            <button type="button" id="enc-unlock-second-btn" class="enc-ghost-btn enc-glow" hidden>✨ افتح مجالاً ثانياً</button>
+            <button type="button" id="enc-share-btn" class="enc-ghost-btn" hidden></button>
           </div>
-          <button type="button" id="enc-add-item-btn" class="enc-primary-btn">+ إضافة بطاقة</button>
         </div>
-
-        <div id="enc-cards-grid" class="enc-cards-grid"></div>
       </section>
+
+      <div class="enc-layout">
+        <aside class="enc-groups-panel">
+          <div class="enc-panel-head">
+            <span>المجموعات</span>
+            <button type="button" id="enc-add-group-btn" class="enc-chip-btn">＋ جديدة</button>
+          </div>
+          <nav id="enc-groups-list" class="enc-groups-list" aria-label="مجموعات الموسوعة"></nav>
+        </aside>
+
+        <section class="enc-content">
+          <div class="enc-content-head">
+            <div>
+              <h2 id="enc-active-group-name"></h2>
+              <span id="enc-active-group-count" class="enc-muted"></span>
+            </div>
+            <button type="button" id="enc-add-item-btn" class="enc-primary-btn">＋ بطاقة جديدة</button>
+          </div>
+
+          <div id="enc-suggestion" class="enc-suggestion" hidden>
+            <div class="enc-suggestion-icon">💡</div>
+            <div class="enc-suggestion-text">
+              <span class="enc-muted">اكتشاف مقترح لك</span>
+              <strong id="enc-suggestion-name"></strong>
+            </div>
+            <div class="enc-suggestion-actions">
+              <button type="button" id="enc-suggestion-add" class="enc-chip-btn solid">أضفه</button>
+              <button type="button" id="enc-suggestion-next" class="enc-chip-btn" title="اقتراح آخر">↻</button>
+            </div>
+          </div>
+
+          <div id="enc-cards-grid" class="enc-cards-grid"></div>
+        </section>
+      </div>
+
+      <button type="button" id="enc-fab" class="enc-fab" aria-label="إضافة بطاقة" hidden>＋</button>
     </section>
   </main>
 
-  <!-- Field confirmation modal -->
+  <!-- Field confirmation -->
   <div id="enc-field-modal" class="enc-modal-backdrop" hidden>
     <div class="enc-modal" role="dialog" aria-modal="true">
-      <div class="enc-modal-head">
+      <div class="enc-modal-banner">
+        <span id="enc-field-modal-icon" class="enc-modal-banner-icon"></span>
         <strong id="enc-field-modal-title"></strong>
-        <button type="button" class="enc-modal-close" data-close="enc-field-modal">✕</button>
+        <button type="button" class="enc-modal-close" data-close="enc-field-modal" aria-label="إغلاق">✕</button>
       </div>
       <div class="enc-modal-body">
         <p id="enc-field-modal-desc" class="enc-modal-desc"></p>
         <div class="enc-modal-box">
-          <strong>المجموعات المبدئية المقترحة:</strong>
+          <strong>🗂️ ستبدأ بهذه المجموعات</strong>
           <div id="enc-field-modal-groups" class="enc-chip-row"></div>
         </div>
         <div class="enc-modal-box">
-          <strong>حقول البطاقة الذكية:</strong>
+          <strong>🏷️ معلومات كل بطاقة</strong>
           <div id="enc-field-modal-fields" class="enc-chip-row"></div>
         </div>
         <p id="enc-field-modal-warn" class="enc-warn-note"></p>
         <div class="enc-modal-actions">
-          <button type="button" id="enc-confirm-field-btn" class="enc-primary-btn">تأكيد وبدء الموسوعة</button>
-          <button type="button" class="enc-secondary-btn" data-close="enc-field-modal">إلغاء</button>
+          <button type="button" id="enc-confirm-field-btn" class="enc-primary-btn">ابدأ موسوعتي 🚀</button>
+          <button type="button" class="enc-secondary-btn" data-close="enc-field-modal">رجوع</button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Add / Edit item modal -->
+  <!-- Add / edit item -->
   <div id="enc-item-modal" class="enc-modal-backdrop" hidden>
-    <div class="enc-modal" role="dialog" aria-modal="true">
+    <div class="enc-modal enc-modal-wide" role="dialog" aria-modal="true">
       <div class="enc-modal-head">
         <strong id="enc-item-modal-title">بطاقة جديدة</strong>
-        <button type="button" class="enc-modal-close" data-close="enc-item-modal">✕</button>
+        <button type="button" class="enc-modal-close" data-close="enc-item-modal" aria-label="إغلاق">✕</button>
       </div>
       <form id="enc-item-form" class="enc-modal-body">
-        <label class="enc-label">
-          <span>صورة من الاستديو</span>
-          <input id="enc-item-photo-input" type="file" accept="image/*">
-        </label>
-        <div id="enc-item-photo-preview-wrap" class="enc-photo-preview-wrap" hidden>
-          <img id="enc-item-photo-preview" alt="معاينة الصورة">
+        <div class="enc-item-form-grid">
+          <div class="enc-photo-col">
+            <label id="enc-dropzone" class="enc-dropzone">
+              <input id="enc-item-photo-input" type="file" accept="image/*" hidden>
+              <img id="enc-item-photo-preview" alt="" hidden>
+              <span id="enc-dropzone-hint" class="enc-dropzone-hint">
+                <span class="enc-dropzone-icon">📷</span>
+                اضغط لاختيار صورة من الاستديو
+                <small>أو اسحبها وأفلتها هنا</small>
+              </span>
+            </label>
+            <button type="button" id="enc-remove-photo-btn" class="enc-link-btn" hidden>إزالة الصورة</button>
+          </div>
+          <div class="enc-fields-col">
+            <label class="enc-label">
+              <span id="enc-item-title-label">الاسم</span>
+              <input id="enc-item-title" type="text" maxlength="120" required>
+            </label>
+            <label class="enc-label">
+              <span>المجموعة</span>
+              <select id="enc-item-group"></select>
+            </label>
+            <div id="enc-item-smart-fields" class="enc-smart-fields"></div>
+          </div>
         </div>
-
         <label class="enc-label">
-          <span id="enc-item-title-label">الاسم *</span>
-          <input id="enc-item-title" type="text" maxlength="120" required>
+          <span>📝 ملاحظات إضافية</span>
+          <textarea id="enc-item-notes" rows="3" maxlength="1500" placeholder="ماذا لاحظت؟ أين رأيته؟ معلومة طريفة…"></textarea>
         </label>
-
-        <div id="enc-item-smart-fields" class="enc-smart-fields"></div>
-
-        <label class="enc-label">
-          <span>ملاحظات إضافية</span>
-          <textarea id="enc-item-notes" rows="3" maxlength="1500" placeholder="اكتب أي معلومات أو مشاهدات إضافية…"></textarea>
-        </label>
-
         <div class="enc-modal-actions">
           <button type="submit" id="enc-save-item-btn" class="enc-primary-btn">حفظ البطاقة</button>
           <button type="button" class="enc-secondary-btn" data-close="enc-item-modal">إلغاء</button>
@@ -156,24 +201,68 @@
     </div>
   </div>
 
-  <!-- Browse shared / all encyclopedias modal -->
+  <!-- View item -->
+  <div id="enc-view-modal" class="enc-modal-backdrop" hidden>
+    <div class="enc-modal enc-modal-wide enc-view-modal" role="dialog" aria-modal="true">
+      <button type="button" class="enc-modal-close enc-floating-close" data-close="enc-view-modal" aria-label="إغلاق">✕</button>
+      <div id="enc-view-media" class="enc-view-media"></div>
+      <div class="enc-modal-body">
+        <span id="enc-view-group" class="enc-chip"></span>
+        <h2 id="enc-view-title" class="enc-view-title"></h2>
+        <dl id="enc-view-fields" class="enc-view-fields"></dl>
+        <p id="enc-view-notes" class="enc-view-notes" hidden></p>
+        <p id="enc-view-date" class="enc-muted enc-small"></p>
+        <div id="enc-view-actions" class="enc-modal-actions">
+          <button type="button" id="enc-view-edit" class="enc-primary-btn">✏️ تعديل</button>
+          <button type="button" id="enc-view-delete" class="enc-danger-btn">🗑️ حذف</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generic dialog -->
+  <div id="enc-dialog" class="enc-modal-backdrop" hidden>
+    <div class="enc-modal enc-modal-sm" role="dialog" aria-modal="true">
+      <div class="enc-modal-body">
+        <h3 id="enc-dialog-title" class="enc-dialog-title"></h3>
+        <p id="enc-dialog-msg" class="enc-muted"></p>
+        <input id="enc-dialog-input" class="enc-input" type="text" maxlength="60" hidden>
+        <div class="enc-modal-actions">
+          <button type="button" id="enc-dialog-ok" class="enc-primary-btn">تأكيد</button>
+          <button type="button" id="enc-dialog-cancel" class="enc-secondary-btn">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Browse -->
   <div id="enc-browse-modal" class="enc-modal-backdrop" hidden>
     <div class="enc-modal" role="dialog" aria-modal="true">
       <div class="enc-modal-head">
         <strong id="enc-browse-modal-title">موسوعات الأعضاء</strong>
-        <button type="button" class="enc-modal-close" data-close="enc-browse-modal">✕</button>
+        <button type="button" class="enc-modal-close" data-close="enc-browse-modal" aria-label="إغلاق">✕</button>
       </div>
       <div id="enc-browse-list" class="enc-modal-body"></div>
     </div>
   </div>
 
-  <!-- Full-size photo lightbox -->
-  <div id="enc-lightbox" class="enc-modal-backdrop" hidden>
-    <div class="enc-lightbox-inner">
-      <button type="button" class="enc-modal-close enc-lightbox-close" data-close="enc-lightbox">✕</button>
-      <img id="enc-lightbox-img" alt="">
-      <p id="enc-lightbox-caption"></p>
+  <!-- Level up -->
+  <div id="enc-levelup" class="enc-modal-backdrop enc-levelup" hidden>
+    <div class="enc-levelup-card">
+      <div class="enc-confetti" aria-hidden="true"></div>
+      <div id="enc-levelup-icon" class="enc-levelup-icon"></div>
+      <p class="enc-muted">مبروك! ارتقيت إلى مستوى</p>
+      <h2 id="enc-levelup-title"></h2>
+      <p id="enc-levelup-msg"></p>
+      <button type="button" class="enc-primary-btn" data-close="enc-levelup">رائع، لنكمل!</button>
     </div>
   </div>
+
+  <!-- Lightbox -->
+  <div id="enc-lightbox" class="enc-modal-backdrop" hidden>
+    <img id="enc-lightbox-img" alt="">
+  </div>
+
+  <div id="enc-toasts" class="enc-toasts" aria-live="polite"></div>
 </body>
 </html>
