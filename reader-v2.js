@@ -1454,24 +1454,51 @@ async function openAdminUsersProgress() {
       return;
     }
 
-    const titleFor = (pub, issueNum) => {
-      const t = TIMELINE.find(x => x.pub === pub && x.issue === Number(issueNum));
-      return t ? t.title : `${pub} #${issueNum}`;
+    const PUB_LABELS = {
+      qafilah: 'القافلة',
+      manhal: 'المنهل',
+      darah: 'الدارة',
+      uloom: 'العلوم والتقنية',
+      faisalsci: 'الفيصل العلمية'
     };
+    const pubOrder = [];
+    const pubTotals = {};
+    for (const item of TIMELINE) {
+      if (!pubTotals[item.pub]) {
+        pubOrder.push(item.pub);
+        pubTotals[item.pub] = 0;
+      }
+      pubTotals[item.pub] += 1;
+    }
 
     bodyEl.replaceChildren();
     for (const u of byUser.values()) {
       const completedCount = u.items.filter(x => x.is_completed).length;
+      const completedByPub = {};
+      for (const it of u.items) {
+        if (it.is_completed) {
+          completedByPub[it.pub] = (completedByPub[it.pub] || 0) + 1;
+        }
+      }
+
       const card = document.createElement('div');
       card.className = 'admin-user-card';
       const head = document.createElement('div');
       head.className = 'admin-user-head';
+      const userInfo = document.createElement('div');
+      userInfo.className = 'admin-user-identity';
       const nameSpan = document.createElement('strong');
-      const statusLabel = u.role === 'admin' ? 'مدير' : (u.approved ? 'معتمد' : 'بانتظار الموافقة');
-      nameSpan.textContent = `${u.username} (${statusLabel})`;
+      nameSpan.textContent = u.username;
+      const roleBadge = document.createElement('span');
+      const roleClass = u.role === 'admin' ? 'is-admin' : (u.approved ? 'is-approved' : 'is-pending');
+      roleBadge.className = `admin-role-badge ${roleClass}`;
+      roleBadge.textContent = u.role === 'admin' ? 'مدير' : (u.approved ? 'معتمد' : 'بانتظار الموافقة');
+      userInfo.append(nameSpan, roleBadge);
+
       const statSpan = document.createElement('span');
+      statSpan.className = 'admin-total-stat';
       statSpan.textContent = `${completedCount} / ${TIMELINE.length} مكتمل`;
-      head.append(nameSpan, statSpan);
+      head.append(userInfo, statSpan);
       card.append(head);
 
       const actions = document.createElement('div');
@@ -1556,24 +1583,32 @@ async function openAdminUsersProgress() {
       card.append(actions);
 
       const list = document.createElement('div');
-      list.className = 'admin-user-items';
-      if (!u.items.length) {
-        const empty = document.createElement('span');
-        empty.className = 'admin-empty';
-        empty.textContent = 'لم يبدأ القراءة بعد';
-        list.append(empty);
-      } else {
-        for (const it of u.items) {
-          let visitedCount = 0;
-          try {
-            const arr = JSON.parse(it.visited_pages || '[]');
-            if (Array.isArray(arr)) visitedCount = arr.length;
-          } catch {}
-          const chip = document.createElement('span');
-          chip.className = 'admin-prog-chip' + (it.is_completed ? ' done' : '');
-          chip.textContent = `${it.is_completed ? '✓' : '📖'} ${titleFor(it.pub, it.issue_num)} (ص ${Number(it.page_index) + 1} · ${visitedCount} صفحة)`;
-          list.append(chip);
-        }
+      list.className = 'admin-pub-grid';
+      for (const pub of pubOrder) {
+        const total = pubTotals[pub] || 0;
+        const read = Math.min(total, completedByPub[pub] || 0);
+        const pct = total ? Math.round((read / total) * 100) : 0;
+
+        const tile = document.createElement('div');
+        tile.className = 'admin-pub-tile' + (total > 0 && read >= total ? ' done' : (read > 0 ? ' partial' : ''));
+
+        const pubName = document.createElement('span');
+        pubName.className = 'admin-pub-name';
+        pubName.textContent = PUB_LABELS[pub] || pub;
+
+        const pubCount = document.createElement('span');
+        pubCount.className = 'admin-pub-count';
+        pubCount.textContent = `${read} / ${total}`;
+
+        const bar = document.createElement('span');
+        bar.className = 'admin-pub-bar';
+        const barFill = document.createElement('span');
+        barFill.className = 'admin-pub-bar-fill';
+        barFill.style.width = `${pct}%`;
+        bar.append(barFill);
+
+        tile.append(pubName, pubCount, bar);
+        list.append(tile);
       }
       card.append(list);
       bodyEl.append(card);

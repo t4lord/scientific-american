@@ -2790,7 +2790,7 @@ function openAdminUsersProgress() {
 }
 function _openAdminUsersProgress() {
   _openAdminUsersProgress = _asyncToGenerator(/*#__PURE__*/_regenerator().m(function _callee12() {
-    var modal, bodyEl, res, data, byUser, _iterator6, _step6, u, _iterator7, _step7, p, titleFor, _iterator8, _step8, _loop3, _t8, _t9;
+    var modal, bodyEl, res, data, byUser, _iterator6, _step6, u, _iterator7, _step7, p, PUB_LABELS, pubOrder, pubTotals, _iterator8, _step8, item, _iterator9, _step9, _loop3, _t8, _t9;
     return _regenerator().w(function (_context13) {
       while (1) switch (_context13.p = _context13.n) {
         case 0:
@@ -2895,34 +2895,73 @@ function _openAdminUsersProgress() {
           bodyEl.textContent = 'لا يوجد مستخدمون مسجلون بعد.';
           return _context13.a(2);
         case 7:
-          titleFor = function titleFor(pub, issueNum) {
-            var t = TIMELINE.find(function (x) {
-              return x.pub === pub && x.issue === Number(issueNum);
-            });
-            return t ? t.title : `${pub} #${issueNum}`;
+          PUB_LABELS = {
+            qafilah: 'القافلة',
+            manhal: 'المنهل',
+            darah: 'الدارة',
+            uloom: 'العلوم والتقنية',
+            faisalsci: 'الفيصل العلمية'
           };
+          pubOrder = [];
+          pubTotals = {};
+          _iterator8 = _createForOfIteratorHelper(TIMELINE);
+          try {
+            for (_iterator8.s(); !(_step8 = _iterator8.n()).done;) {
+              item = _step8.value;
+              if (!pubTotals[item.pub]) {
+                pubOrder.push(item.pub);
+                pubTotals[item.pub] = 0;
+              }
+              pubTotals[item.pub] += 1;
+            }
+          } catch (err) {
+            _iterator8.e(err);
+          } finally {
+            _iterator8.f();
+          }
           bodyEl.replaceChildren();
-          _iterator8 = _createForOfIteratorHelper(byUser.values());
+          _iterator9 = _createForOfIteratorHelper(byUser.values());
           _context13.p = 8;
           _loop3 = /*#__PURE__*/_regenerator().m(function _loop3() {
-            var u, completedCount, card, head, nameSpan, statusLabel, statSpan, actions, approveBtn, nextApproved, roleBtn, nextRole, delBtn, list, empty, _iterator9, _step9, it, visitedCount, arr, chip;
+            var u, completedCount, completedByPub, _iterator0, _step0, it, card, head, userInfo, nameSpan, roleBadge, roleClass, statSpan, actions, approveBtn, nextApproved, roleBtn, nextRole, delBtn, list, _i5, _pubOrder, _pub, total, read, pct, tile, pubName, pubCount, bar, barFill;
             return _regenerator().w(function (_context12) {
               while (1) switch (_context12.n) {
                 case 0:
-                  u = _step8.value;
+                  u = _step9.value;
                   completedCount = u.items.filter(function (x) {
                     return x.is_completed;
                   }).length;
+                  completedByPub = {};
+                  _iterator0 = _createForOfIteratorHelper(u.items);
+                  try {
+                    for (_iterator0.s(); !(_step0 = _iterator0.n()).done;) {
+                      it = _step0.value;
+                      if (it.is_completed) {
+                        completedByPub[it.pub] = (completedByPub[it.pub] || 0) + 1;
+                      }
+                    }
+                  } catch (err) {
+                    _iterator0.e(err);
+                  } finally {
+                    _iterator0.f();
+                  }
                   card = document.createElement('div');
                   card.className = 'admin-user-card';
                   head = document.createElement('div');
                   head.className = 'admin-user-head';
+                  userInfo = document.createElement('div');
+                  userInfo.className = 'admin-user-identity';
                   nameSpan = document.createElement('strong');
-                  statusLabel = u.role === 'admin' ? 'مدير' : u.approved ? 'معتمد' : 'بانتظار الموافقة';
-                  nameSpan.textContent = `${u.username} (${statusLabel})`;
+                  nameSpan.textContent = u.username;
+                  roleBadge = document.createElement('span');
+                  roleClass = u.role === 'admin' ? 'is-admin' : u.approved ? 'is-approved' : 'is-pending';
+                  roleBadge.className = `admin-role-badge ${roleClass}`;
+                  roleBadge.textContent = u.role === 'admin' ? 'مدير' : u.approved ? 'معتمد' : 'بانتظار الموافقة';
+                  userInfo.append(nameSpan, roleBadge);
                   statSpan = document.createElement('span');
+                  statSpan.className = 'admin-total-stat';
                   statSpan.textContent = `${completedCount} / ${TIMELINE.length} مكتمل`;
-                  head.append(nameSpan, statSpan);
+                  head.append(userInfo, statSpan);
                   card.append(head);
                   actions = document.createElement('div');
                   actions.className = 'admin-user-actions';
@@ -3081,32 +3120,28 @@ function _openAdminUsersProgress() {
                   actions.append(roleBtn, delBtn);
                   card.append(actions);
                   list = document.createElement('div');
-                  list.className = 'admin-user-items';
-                  if (!u.items.length) {
-                    empty = document.createElement('span');
-                    empty.className = 'admin-empty';
-                    empty.textContent = 'لم يبدأ القراءة بعد';
-                    list.append(empty);
-                  } else {
-                    _iterator9 = _createForOfIteratorHelper(u.items);
-                    try {
-                      for (_iterator9.s(); !(_step9 = _iterator9.n()).done;) {
-                        it = _step9.value;
-                        visitedCount = 0;
-                        try {
-                          arr = JSON.parse(it.visited_pages || '[]');
-                          if (Array.isArray(arr)) visitedCount = arr.length;
-                        } catch (_unused11) {}
-                        chip = document.createElement('span');
-                        chip.className = 'admin-prog-chip' + (it.is_completed ? ' done' : '');
-                        chip.textContent = `${it.is_completed ? '✓' : '📖'} ${titleFor(it.pub, it.issue_num)} (ص ${Number(it.page_index) + 1} · ${visitedCount} صفحة)`;
-                        list.append(chip);
-                      }
-                    } catch (err) {
-                      _iterator9.e(err);
-                    } finally {
-                      _iterator9.f();
-                    }
+                  list.className = 'admin-pub-grid';
+                  for (_i5 = 0, _pubOrder = pubOrder; _i5 < _pubOrder.length; _i5++) {
+                    _pub = _pubOrder[_i5];
+                    total = pubTotals[_pub] || 0;
+                    read = Math.min(total, completedByPub[_pub] || 0);
+                    pct = total ? Math.round(read / total * 100) : 0;
+                    tile = document.createElement('div');
+                    tile.className = 'admin-pub-tile' + (total > 0 && read >= total ? ' done' : read > 0 ? ' partial' : '');
+                    pubName = document.createElement('span');
+                    pubName.className = 'admin-pub-name';
+                    pubName.textContent = PUB_LABELS[_pub] || _pub;
+                    pubCount = document.createElement('span');
+                    pubCount.className = 'admin-pub-count';
+                    pubCount.textContent = `${read} / ${total}`;
+                    bar = document.createElement('span');
+                    bar.className = 'admin-pub-bar';
+                    barFill = document.createElement('span');
+                    barFill.className = 'admin-pub-bar-fill';
+                    barFill.style.width = `${pct}%`;
+                    bar.append(barFill);
+                    tile.append(pubName, pubCount, bar);
+                    list.append(tile);
                   }
                   card.append(list);
                   bodyEl.append(card);
@@ -3115,9 +3150,9 @@ function _openAdminUsersProgress() {
               }
             }, _loop3);
           });
-          _iterator8.s();
+          _iterator9.s();
         case 9:
-          if ((_step8 = _iterator8.n()).done) {
+          if ((_step9 = _iterator9.n()).done) {
             _context13.n = 11;
             break;
           }
@@ -3131,10 +3166,10 @@ function _openAdminUsersProgress() {
         case 12:
           _context13.p = 12;
           _t8 = _context13.v;
-          _iterator8.e(_t8);
+          _iterator9.e(_t8);
         case 13:
           _context13.p = 13;
-          _iterator8.f();
+          _iterator9.f();
           return _context13.f(13);
         case 14:
           _context13.n = 16;
