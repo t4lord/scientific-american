@@ -10,42 +10,8 @@ const viewport = el('viewport');
 const mark = el('highlight');
 const numbers = new Intl.NumberFormat('ar');
 
-let webpSupported = (() => {
-  try {
-    const c = document.createElement('canvas');
-    return Boolean(c.toDataURL && c.toDataURL('image/webp').indexOf('data:image/webp') === 0);
-  } catch {
-    return true;
-  }
-})();
-(function detectWebP() {
-  if (!webpSupported) return;
-  const img = new Image();
-  img.onload = () => {
-    const supported = img.width === 1 && img.height === 1;
-    if (!supported && webpSupported) {
-      webpSupported = false;
-      if (issue) {
-        buildSectionList();
-        jump(current, true);
-      }
-    }
-  };
-  img.onerror = () => {
-    if (webpSupported) {
-      webpSupported = false;
-      if (issue) {
-        buildSectionList();
-        jump(current, true);
-      }
-    }
-  };
-  img.src = 'data:image/webp;base64,UklGRiQAAABXRUJQVlA4IBgAAAAwAQCdASoBAAEAAwA0JaQAA3AA/vuUAAA=';
-})();
-
 function resolveImageUrl(src) {
-  if (!src || webpSupported) return src;
-  return String(src).replace(/\.webp(\?.*)?$/i, '.jpg$1');
+  return src;
 }
 
 let issue = null;
@@ -377,10 +343,6 @@ function buildSectionList() {
   const listEl = el('section-list');
   if (!listEl || !issue) return;
   listEl.replaceChildren();
-  if (!webpSupported) {
-    listEl.hidden = true;
-    return;
-  }
   listEl.hidden = false;
   const admin = isAdmin();
   issue.sections.forEach((s, i) => {
@@ -1628,6 +1590,7 @@ async function initUserBar() {
   bar.innerHTML = `
     <div class="user-bar-row">
       <button type="button" id="user-btn" class="user-btn"></button>
+      <a href="profile.html" id="encyclopedia-link" class="user-encyclopedia-link" title="الموسوعة الشخصية">📚 موسوعتي</a>
       <span id="user-progress-note" class="user-note"></span>
     </div>
     <div id="user-panel" class="user-panel" hidden>

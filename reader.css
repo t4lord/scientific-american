@@ -474,6 +474,25 @@ body {
   color: #9bb0a8;
 }
 
+.user-encyclopedia-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(203, 161, 79, 0.55);
+  background: rgba(203, 161, 79, 0.14);
+  color: #ffe4a9;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.user-encyclopedia-link:hover {
+  background: rgba(203, 161, 79, 0.25);
+}
+
 .lock-card.login-card {
   max-width: 340px;
   margin: 0 auto;

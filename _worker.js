@@ -12,6 +12,48 @@ const ALLOWED_PUBS = new Set([
   'qafilah', 'manhal', 'darah', 'uloom', 'faisalsci'
 ]);
 
+const ENCYCLOPEDIA_FIELDS = {
+  birds: { label: 'الطيور', starterGroups: ['طيور جارحة', 'طيور مغردة', 'طيور مائية'] },
+  minerals: { label: 'المعادن والأحجار', starterGroups: ['أحجار كريمة', 'معادن طبيعية', 'صخور نادرة'] },
+  plants: { label: 'النباتات والزهور', starterGroups: ['زهور برية', 'نباتات عطرية', 'أشجار وشجيرات'] },
+  coins: { label: 'العملات', starterGroups: ['عملات إسلامية وتاريخية', 'عملات ورقية', 'عملات تذكارية'] },
+  inventions: { label: 'الاختراعات', starterGroups: ['اختراعات علمية', 'تقنيات حديثة', 'ابتكارات طبية وهندسية'] },
+  marine: { label: 'الكائنات البحرية', starterGroups: ['أسماك', 'شعاب مرجانية ورخويات', 'ثدييات بحرية'] },
+  landmarks: { label: 'المعالم التاريخية', starterGroups: ['قلاع وحصون', 'مساجد وآثار إسلامية', 'معالم حضارية قديمة'] },
+  aircraft: { label: 'الطائرات', starterGroups: ['طائرات مدنية', 'طائرات تاريخية', 'طائرات مروحية وشراعية'] }
+};
+
+function getLevelForCount(count) {
+  if (count >= 30) return { id: 'expert', label: 'خبير', rank: 4 };
+  if (count >= 15) return { id: 'researcher', label: 'باحث', rank: 3 };
+  if (count >= 5) return { id: 'explorer', label: 'مستكشف', rank: 2 };
+  return { id: 'beginner', label: 'مبتدئ', rank: 1 };
+}
+
+async function getEncyclopediaAuth(request, env) {
+  const isAdmin = await isAuthorized(request, env);
+  const hdrUser = normalizeUsername(safeDecodeHeader(request.headers.get('X-User-Name') || ''));
+  const hdrPin = normalizeDigits(request.headers.get('X-User-Pin') || '').trim();
+  if (hdrUser && /^\d{4}$/.test(hdrPin)) {
+    const user = await env.DB.prepare('SELECT username, pin_hash, role, approved FROM users WHERE LOWER(username) = LOWER(?)')
+      .bind(hdrUser)
+      .first()
+      .catch(() => null);
+    if (user && user.pin_hash === (await hashUserPin(user.username, hdrPin))) {
+      return {
+        ok: true,
+        username: user.username,
+        approved: Boolean(user.approved || user.role === 'admin'),
+        isAdmin: isAdmin || user.role === 'admin'
+      };
+    }
+  }
+  if (isAdmin) {
+    return { ok: true, username: null, approved: true, isAdmin: true };
+  }
+  return { ok: false, username: null, approved: false, isAdmin: false };
+}
+
 function normalizeDigits(str) {
   return String(str || '').replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660));
 }
@@ -294,6 +336,9 @@ export default {
       }
       await env.DB.batch([
         env.DB.prepare('DELETE FROM reading_progress WHERE username = ?').bind(username),
+        env.DB.prepare('DELETE FROM encyclopedia_items WHERE username = ?').bind(username),
+        env.DB.prepare('DELETE FROM encyclopedia_groups WHERE username = ?').bind(username),
+        env.DB.prepare('DELETE FROM encyclopedia_profiles WHERE username = ?').bind(username),
         env.DB.prepare('DELETE FROM users WHERE username = ?').bind(username)
       ]);
       return json({ ok: true, username });
@@ -468,6 +513,357 @@ export default {
         .bind(auth.username, pub, issueNum, pageIndex, visitedPages, isCompleted, completedAt)
         .run();
       return json({ ok: true });
+    }
+
+    // --- Personal Encyclopedia APIs ---
+    if (url.pathname.startsWith('/api/encyclopedia/photo/') && request.method === 'GET') {
+      const key = decodeURIComponent(url.pathname.slice('/api/encyclopedia/photo/'.length));
+      if (!key || key.includes('..') || !env.MEDIA) {
+        return new Response('Not found', { status: 404 });
+      }
+      const obj = await env.MEDIA.get(key);
+      if (!obj) return new Response('Not found', { status: 404 });
+      const headers = new Headers();
+      obj.writeHttpMetadata(headers);
+      headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+      return new Response(obj.body, { headers });
+    }
+
+    if (url.pathname === '/api/encyclopedia/me' && request.method === 'GET') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.ok || !auth.username) {
+        return json({ ok: false, error: 'الرجاء تسجيل الدخول أولاً' }, 401);
+      }
+      if (!auth.approved) {
+        return json({ ok: false, error: 'الحساب بانتظار موافقة المدير' }, 403);
+      }
+      const profile = await env.DB.prepare(
+        'SELECT username, field_id, secondary_field_id, is_shared, created_at FROM encyclopedia_profiles WHERE username = ?'
+      )
+        .bind(auth.username)
+        .first();
+      if (!profile) {
+        return json({ ok: true, profile: null, groups: [], items: [], level: getLevelForCount(0), isAdmin: auth.isAdmin });
+      }
+      const [groupsRes, itemsRes] = await Promise.all([
+        env.DB.prepare(
+          'SELECT id, field_id, name, sort_order FROM encyclopedia_groups WHERE username = ? ORDER BY sort_order ASC, id ASC'
+        )
+          .bind(auth.username)
+          .all(),
+        env.DB.prepare(
+          'SELECT id, field_id, group_id, title, photo_key, fields_json, notes, created_at, updated_at FROM encyclopedia_items WHERE username = ? ORDER BY id DESC'
+        )
+          .bind(auth.username)
+          .all()
+      ]);
+      const items = itemsRes.results || [];
+      return json({
+        ok: true,
+        profile,
+        groups: groupsRes.results || [],
+        items,
+        level: getLevelForCount(items.length),
+        isAdmin: auth.isAdmin
+      });
+    }
+
+    if (url.pathname === '/api/encyclopedia/choose-field' && request.method === 'POST') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.ok || !auth.username || !auth.approved) {
+        return json({ ok: false, error: 'غير مصرح' }, 403);
+      }
+      const body = await request.json().catch(() => ({}));
+      const fieldId = String(body.fieldId || '').trim();
+      const fieldDef = ENCYCLOPEDIA_FIELDS[fieldId];
+      if (!fieldDef) {
+        return json({ ok: false, error: 'مجال غير صالح' }, 400);
+      }
+      const existing = await env.DB.prepare(
+        'SELECT username, field_id, secondary_field_id FROM encyclopedia_profiles WHERE username = ?'
+      )
+        .bind(auth.username)
+        .first();
+
+      if (!existing) {
+        const stmts = [
+          env.DB.prepare('INSERT INTO encyclopedia_profiles (username, field_id) VALUES (?, ?)').bind(auth.username, fieldId)
+        ];
+        fieldDef.starterGroups.forEach((gName, idx) => {
+          stmts.push(
+            env.DB.prepare('INSERT INTO encyclopedia_groups (username, field_id, name, sort_order) VALUES (?, ?, ?, ?)')
+              .bind(auth.username, fieldId, gName, idx)
+          );
+        });
+        await env.DB.batch(stmts);
+        return json({ ok: true, fieldId });
+      }
+
+      if (fieldId === existing.field_id || fieldId === existing.secondary_field_id) {
+        return json({ ok: false, error: 'هذا المجال مضاف بالفعل في موسوعتك' }, 400);
+      }
+      const countRow = await env.DB.prepare(
+        'SELECT COUNT(*) AS cnt FROM encyclopedia_items WHERE username = ?'
+      )
+        .bind(auth.username)
+        .first();
+      const totalItems = Number(countRow?.cnt || 0);
+      if (totalItems < 30) {
+        return json({ ok: false, error: 'اختيارك نهائي حتى تصل إلى مستوى «خبير» (٣٠ بطاقة)' }, 403);
+      }
+      const stmts = [
+        env.DB.prepare(
+          'UPDATE encyclopedia_profiles SET secondary_field_id = ?, updated_at = CURRENT_TIMESTAMP WHERE username = ?'
+        ).bind(fieldId, auth.username)
+      ];
+      const existingGroups = await env.DB.prepare(
+        'SELECT 1 FROM encyclopedia_groups WHERE username = ? AND field_id = ? LIMIT 1'
+      )
+        .bind(auth.username, fieldId)
+        .first();
+      if (!existingGroups) {
+        fieldDef.starterGroups.forEach((gName, idx) => {
+          stmts.push(
+            env.DB.prepare('INSERT INTO encyclopedia_groups (username, field_id, name, sort_order) VALUES (?, ?, ?, ?)')
+              .bind(auth.username, fieldId, gName, idx)
+          );
+        });
+      }
+      await env.DB.batch(stmts);
+      return json({ ok: true, secondaryFieldId: fieldId });
+    }
+
+    if (url.pathname === '/api/encyclopedia/share' && request.method === 'POST') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.ok || !auth.username || !auth.approved) {
+        return json({ ok: false, error: 'غير مصرح' }, 403);
+      }
+      const body = await request.json().catch(() => ({}));
+      const isShared = body.isShared ? 1 : 0;
+      const countRow = await env.DB.prepare('SELECT COUNT(*) AS cnt FROM encyclopedia_items WHERE username = ?')
+        .bind(auth.username)
+        .first();
+      const totalItems = Number(countRow?.cnt || 0);
+      if (isShared && totalItems < 15) {
+        return json({ ok: false, error: 'تفتح ميزة المشاركة عند الوصول إلى مستوى «باحث» (١٥ بطاقة)' }, 403);
+      }
+      await env.DB.prepare(
+        'UPDATE encyclopedia_profiles SET is_shared = ?, updated_at = CURRENT_TIMESTAMP WHERE username = ?'
+      )
+        .bind(isShared, auth.username)
+        .run();
+      return json({ ok: true, isShared: Boolean(isShared) });
+    }
+
+    if (url.pathname === '/api/encyclopedia/groups' && request.method === 'POST') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.ok || !auth.username || !auth.approved) return json({ ok: false, error: 'غير مصرح' }, 403);
+      const body = await request.json().catch(() => ({}));
+      const fieldId = String(body.fieldId || '').trim();
+      const name = String(body.name || '').trim().slice(0, 60);
+      if (!ENCYCLOPEDIA_FIELDS[fieldId] || !name) return json({ ok: false, error: 'بيانات غير صالحة' }, 400);
+      const maxSort = await env.DB.prepare(
+        'SELECT COALESCE(MAX(sort_order), -1) AS m FROM encyclopedia_groups WHERE username = ? AND field_id = ?'
+      )
+        .bind(auth.username, fieldId)
+        .first();
+      const res = await env.DB.prepare(
+        'INSERT INTO encyclopedia_groups (username, field_id, name, sort_order) VALUES (?, ?, ?, ?)'
+      )
+        .bind(auth.username, fieldId, name, Number(maxSort?.m ?? -1) + 1)
+        .run();
+      return json({ ok: true, id: res.meta?.last_row_id });
+    }
+
+    if (url.pathname === '/api/encyclopedia/groups' && request.method === 'PATCH') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.ok || !auth.username || !auth.approved) return json({ ok: false, error: 'غير مصرح' }, 403);
+      const body = await request.json().catch(() => ({}));
+      const id = Number(body.id);
+      const name = String(body.name || '').trim().slice(0, 60);
+      if (!Number.isInteger(id) || id < 1 || !name) return json({ ok: false, error: 'بيانات غير صالحة' }, 400);
+      await env.DB.prepare('UPDATE encyclopedia_groups SET name = ? WHERE id = ? AND username = ?')
+        .bind(name, id, auth.username)
+        .run();
+      return json({ ok: true });
+    }
+
+    if (url.pathname === '/api/encyclopedia/groups' && request.method === 'DELETE') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.ok || !auth.username || !auth.approved) return json({ ok: false, error: 'غير مصرح' }, 403);
+      const body = await request.json().catch(() => ({}));
+      const id = Number(body.id);
+      if (!Number.isInteger(id) || id < 1) return json({ ok: false, error: 'بيانات غير صالحة' }, 400);
+      const { results } = await env.DB.prepare(
+        'SELECT photo_key FROM encyclopedia_items WHERE group_id = ? AND username = ?'
+      )
+        .bind(id, auth.username)
+        .all();
+      if (env.MEDIA) {
+        for (const r of results || []) {
+          if (r.photo_key) await env.MEDIA.delete(r.photo_key).catch(() => {});
+        }
+      }
+      await env.DB.batch([
+        env.DB.prepare('DELETE FROM encyclopedia_items WHERE group_id = ? AND username = ?').bind(id, auth.username),
+        env.DB.prepare('DELETE FROM encyclopedia_groups WHERE id = ? AND username = ?').bind(id, auth.username)
+      ]);
+      return json({ ok: true });
+    }
+
+    if (url.pathname === '/api/encyclopedia/upload-photo' && request.method === 'POST') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.ok || !auth.username || !auth.approved) return json({ ok: false, error: 'غير مصرح' }, 403);
+      if (!env.MEDIA) return json({ ok: false, error: 'خدمة الصور غير مهيأة' }, 500);
+      const contentType = request.headers.get('Content-Type') || 'image/jpeg';
+      if (!contentType.startsWith('image/')) {
+        return json({ ok: false, error: 'يجب رفع ملف صورة فقط' }, 400);
+      }
+      const buf = await request.arrayBuffer();
+      if (!buf.byteLength || buf.byteLength > 2.5 * 1024 * 1024) {
+        return json({ ok: false, error: 'حجم الصورة يتجاوز الحد المسموح (2.5 ميجا)' }, 400);
+      }
+      const ext = contentType.includes('webp') ? 'webp' : contentType.includes('png') ? 'png' : 'jpg';
+      const safeUser = encodeURIComponent(auth.username);
+      const key = `u/${safeUser}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
+      await env.MEDIA.put(key, buf, { httpMetadata: { contentType } });
+      return json({ ok: true, photoKey: key });
+    }
+
+    if (url.pathname === '/api/encyclopedia/items' && request.method === 'POST') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.ok || !auth.username || !auth.approved) return json({ ok: false, error: 'غير مصرح' }, 403);
+      const body = await request.json().catch(() => ({}));
+      const fieldId = String(body.fieldId || '').trim();
+      const groupId = Number(body.groupId);
+      const title = String(body.title || '').trim().slice(0, 120);
+      const photoKey = body.photoKey ? String(body.photoKey).slice(0, 260) : null;
+      const fieldsJson = JSON.stringify(body.fields && typeof body.fields === 'object' ? body.fields : {});
+      const notes = String(body.notes || '').trim().slice(0, 1500);
+      if (!ENCYCLOPEDIA_FIELDS[fieldId] || !Number.isInteger(groupId) || groupId < 1 || !title) {
+        return json({ ok: false, error: 'الرجاء إدخال الاسم واختيار المجموعة' }, 400);
+      }
+      const res = await env.DB.prepare(
+        'INSERT INTO encyclopedia_items (username, field_id, group_id, title, photo_key, fields_json, notes) VALUES (?, ?, ?, ?, ?, ?, ?)'
+      )
+        .bind(auth.username, fieldId, groupId, title, photoKey, fieldsJson, notes)
+        .run();
+      return json({ ok: true, id: res.meta?.last_row_id });
+    }
+
+    if (url.pathname === '/api/encyclopedia/items' && request.method === 'PATCH') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.ok || !auth.username || !auth.approved) return json({ ok: false, error: 'غير مصرح' }, 403);
+      const body = await request.json().catch(() => ({}));
+      const id = Number(body.id);
+      const groupId = Number(body.groupId);
+      const title = String(body.title || '').trim().slice(0, 120);
+      const photoKey = body.photoKey !== undefined ? (body.photoKey ? String(body.photoKey).slice(0, 260) : null) : undefined;
+      const fieldsJson = JSON.stringify(body.fields && typeof body.fields === 'object' ? body.fields : {});
+      const notes = String(body.notes || '').trim().slice(0, 1500);
+      if (!Number.isInteger(id) || id < 1 || !Number.isInteger(groupId) || groupId < 1 || !title) {
+        return json({ ok: false, error: 'بيانات غير صالحة' }, 400);
+      }
+      if (photoKey !== undefined) {
+        const old = await env.DB.prepare('SELECT photo_key FROM encyclopedia_items WHERE id = ? AND username = ?')
+          .bind(id, auth.username)
+          .first();
+        if (old?.photo_key && old.photo_key !== photoKey && env.MEDIA) {
+          await env.MEDIA.delete(old.photo_key).catch(() => {});
+        }
+        await env.DB.prepare(
+          'UPDATE encyclopedia_items SET group_id = ?, title = ?, photo_key = ?, fields_json = ?, notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND username = ?'
+        )
+          .bind(groupId, title, photoKey, fieldsJson, notes, id, auth.username)
+          .run();
+      } else {
+        await env.DB.prepare(
+          'UPDATE encyclopedia_items SET group_id = ?, title = ?, fields_json = ?, notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND username = ?'
+        )
+          .bind(groupId, title, fieldsJson, notes, id, auth.username)
+          .run();
+      }
+      return json({ ok: true });
+    }
+
+    if (url.pathname === '/api/encyclopedia/items' && request.method === 'DELETE') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.ok || !auth.username || !auth.approved) return json({ ok: false, error: 'غير مصرح' }, 403);
+      const body = await request.json().catch(() => ({}));
+      const id = Number(body.id);
+      if (!Number.isInteger(id) || id < 1) return json({ ok: false, error: 'بيانات غير صالحة' }, 400);
+      const old = await env.DB.prepare('SELECT photo_key FROM encyclopedia_items WHERE id = ? AND username = ?')
+        .bind(id, auth.username)
+        .first();
+      if (old?.photo_key && env.MEDIA) {
+        await env.MEDIA.delete(old.photo_key).catch(() => {});
+      }
+      await env.DB.prepare('DELETE FROM encyclopedia_items WHERE id = ? AND username = ?')
+        .bind(id, auth.username)
+        .run();
+      return json({ ok: true });
+    }
+
+    if (url.pathname === '/api/encyclopedia/browse' && request.method === 'GET') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.ok || !auth.approved) return json({ ok: false, error: 'غير مصرح' }, 403);
+      const sql = auth.isAdmin
+        ? `SELECT p.username, p.field_id, p.secondary_field_id, p.is_shared,
+             (SELECT COUNT(*) FROM encyclopedia_items i WHERE i.username = p.username) AS item_count
+           FROM encyclopedia_profiles p
+           ORDER BY item_count DESC, p.updated_at DESC`
+        : `SELECT p.username, p.field_id, p.secondary_field_id, p.is_shared,
+             (SELECT COUNT(*) FROM encyclopedia_items i WHERE i.username = p.username) AS item_count
+           FROM encyclopedia_profiles p
+           WHERE p.is_shared = 1 OR p.username = ?
+           ORDER BY item_count DESC, p.updated_at DESC`;
+      const { results } = auth.isAdmin
+        ? await env.DB.prepare(sql).all()
+        : await env.DB.prepare(sql).bind(auth.username || '').all();
+      return json({
+        ok: true,
+        isAdmin: auth.isAdmin,
+        profiles: (results || []).map(r => ({
+          ...r,
+          level: getLevelForCount(Number(r.item_count || 0))
+        }))
+      });
+    }
+
+    if (url.pathname === '/api/encyclopedia/view' && request.method === 'GET') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.ok || !auth.approved) return json({ ok: false, error: 'غير مصرح' }, 403);
+      const target = normalizeUsername(url.searchParams.get('target'));
+      if (!target) return json({ ok: false, error: 'بيانات غير صالحة' }, 400);
+      const profile = await env.DB.prepare(
+        'SELECT username, field_id, secondary_field_id, is_shared FROM encyclopedia_profiles WHERE LOWER(username) = LOWER(?)'
+      )
+        .bind(target)
+        .first();
+      if (!profile) return json({ ok: false, error: 'الموسوعة غير موجودة' }, 404);
+      if (!auth.isAdmin && !profile.is_shared && profile.username !== auth.username) {
+        return json({ ok: false, error: 'هذه الموسوعة خاصة' }, 403);
+      }
+      const [groupsRes, itemsRes] = await Promise.all([
+        env.DB.prepare(
+          'SELECT id, field_id, name, sort_order FROM encyclopedia_groups WHERE username = ? ORDER BY sort_order ASC, id ASC'
+        )
+          .bind(profile.username)
+          .all(),
+        env.DB.prepare(
+          'SELECT id, field_id, group_id, title, photo_key, fields_json, notes, created_at FROM encyclopedia_items WHERE username = ? ORDER BY id DESC'
+        )
+          .bind(profile.username)
+          .all()
+      ]);
+      const items = itemsRes.results || [];
+      return json({
+        ok: true,
+        profile,
+        groups: groupsRes.results || [],
+        items,
+        level: getLevelForCount(items.length)
+      });
     }
 
     return env.ASSETS.fetch(request);
