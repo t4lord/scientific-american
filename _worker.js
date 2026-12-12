@@ -545,7 +545,7 @@ export default {
       if (!profile) {
         return json({ ok: true, profile: null, groups: [], items: [], level: getLevelForCount(0), isAdmin: auth.isAdmin });
       }
-      const [groupsRes, itemsRes] = await Promise.all([
+      const [groupsRes, itemsRes, dailyRow] = await Promise.all([
         env.DB.prepare(
           'SELECT id, field_id, name, sort_order FROM encyclopedia_groups WHERE username = ? ORDER BY sort_order ASC, id ASC'
         )
@@ -555,7 +555,12 @@ export default {
           'SELECT id, field_id, group_id, title, photo_key, fields_json, notes, created_at, updated_at FROM encyclopedia_items WHERE username = ? ORDER BY id DESC'
         )
           .bind(auth.username)
-          .all()
+          .all(),
+        env.DB.prepare(
+          "SELECT COUNT(*) AS cnt FROM encyclopedia_items WHERE username = ? AND date(created_at, '+3 hours') = date('now', '+3 hours')"
+        )
+          .bind(auth.username)
+          .first()
       ]);
       const items = itemsRes.results || [];
       return json({
@@ -563,6 +568,8 @@ export default {
         profile,
         groups: groupsRes.results || [],
         items,
+        dailyUsed: Number(dailyRow?.cnt || 0),
+        dailyLimit: 2,
         level: getLevelForCount(items.length),
         isAdmin: auth.isAdmin
       });
@@ -742,6 +749,14 @@ export default {
       const notes = String(body.notes || '').trim().slice(0, 1500);
       if (!ENCYCLOPEDIA_FIELDS[fieldId] || !Number.isInteger(groupId) || groupId < 1 || !title) {
         return json({ ok: false, error: 'الرجاء إدخال الاسم واختيار المجموعة' }, 400);
+      }
+      const dailyRow = await env.DB.prepare(
+        "SELECT COUNT(*) AS cnt FROM encyclopedia_items WHERE username = ? AND date(created_at, '+3 hours') = date('now', '+3 hours')"
+      )
+        .bind(auth.username)
+        .first();
+      if (Number(dailyRow?.cnt || 0) >= 2) {
+        return json({ ok: false, error: 'يمكنك إضافة بطاقتين فقط في اليوم الواحد. عد غداً لإضافة المزيد!', dailyLimitReached: true }, 429);
       }
       const res = await env.DB.prepare(
         'INSERT INTO encyclopedia_items (username, field_id, group_id, title, photo_key, fields_json, notes) VALUES (?, ?, ?, ?, ?, ?, ?)'

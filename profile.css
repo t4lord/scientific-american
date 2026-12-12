@@ -114,6 +114,18 @@ button { cursor: pointer; }
 .enc-primary-btn:hover { filter: brightness(1.07); }
 .enc-primary-btn:active { transform: scale(0.97); }
 .enc-primary-btn:disabled { opacity: 0.6; cursor: wait; }
+.enc-primary-btn.is-limit {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--muted);
+  border: 1px solid var(--border-strong);
+  box-shadow: none;
+}
+.enc-stat.is-limit {
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.1);
+  color: #fde68a;
+}
+.enc-stat.is-limit b { color: #fde68a; }
 
 .enc-secondary-btn {
   padding: 10px 16px;

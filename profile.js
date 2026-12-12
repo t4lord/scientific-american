@@ -133,6 +133,8 @@ let state = {
   groups: [],
   items: [],
   level: LEVELS[0],
+  dailyUsed: 0,
+  dailyLimit: 2,
   isAdmin: false,
   activeFieldId: null,
   activeGroupId: null,
@@ -244,6 +246,21 @@ function levelInfo(count) {
   return lv;
 }
 
+function isDailyLimitReached() {
+  return !state.readOnlyOwner && state.dailyUsed >= state.dailyLimit;
+}
+
+function normalizeTitle(str) {
+  return String(str || '')
+    .trim()
+    .replace(/[\u064B-\u065F\u0670]/g, '')
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+}
+
 function maybeCelebrateLevelUp(newLevel) {
   if (state.readOnlyOwner) return;
   const rank = LEVELS.findIndex(l => l.id === newLevel.id) + 1;
@@ -294,6 +311,8 @@ async function loadMyEncyclopedia() {
     state.profile = data.profile;
     state.groups = data.groups || [];
     state.items = data.items || [];
+    state.dailyUsed = Number(data.dailyUsed || 0);
+    state.dailyLimit = Number(data.dailyLimit || 2);
     state.level = levelInfo(state.items.length);
     state.isAdmin = Boolean(data.isAdmin);
     state.readOnlyOwner = null;
@@ -436,10 +455,12 @@ function renderWorkspace() {
   // Stats
   const activeGroups = state.groups.filter(g => g.field_id === state.activeFieldId);
   const photosCount = state.items.filter(it => Boolean(it.photo_key)).length;
+  const remainingToday = Math.max(0, state.dailyLimit - state.dailyUsed);
   el('enc-stats').innerHTML = `
     <span class="enc-stat"><b>${state.items.length}</b> بطاقة موثقة</span>
     <span class="enc-stat"><b>${activeGroups.length}</b> مجموعات</span>
     <span class="enc-stat"><b>${photosCount}</b> صور</span>
+    ${readOnly ? '' : `<span class="enc-stat${remainingToday === 0 ? ' is-limit' : ''}"><b>${remainingToday}/${state.dailyLimit}</b> متبقي اليوم</span>`}
   `;
 
   // Field switcher
@@ -577,13 +598,16 @@ function renderGroupsSidebar(readOnly) {
 
 function renderSuggestion(readOnly) {
   const box = el('enc-suggestion');
-  if (readOnly || !state.activeGroupId) {
+  if (readOnly || !state.activeGroupId || isDailyLimitReached()) {
     box.hidden = true;
     return;
   }
   const def = FIELDS[state.activeFieldId];
-  const existingTitles = new Set(state.items.map(i => i.title.trim()));
-  const pool = (def?.suggestions || []).filter(s => !existingTitles.has(s));
+  const existingNorms = state.items.map(i => normalizeTitle(i.title)).filter(Boolean);
+  const pool = (def?.suggestions || []).filter(s => {
+    const ns = normalizeTitle(s);
+    return ns && !existingNorms.some(t => t === ns || (ns.length >= 3 && (t.includes(ns) || ns.includes(t))));
+  });
   if (!pool.length) {
     box.hidden = true;
     return;
@@ -601,9 +625,13 @@ function renderSuggestion(readOnly) {
 function renderCardsArea(readOnly) {
   const activeGroup = state.groups.find(g => g.id === state.activeGroupId);
   const groupItems = activeGroup ? state.items.filter(it => it.group_id === activeGroup.id) : [];
+  const limitReached = isDailyLimitReached();
   el('enc-active-group-name').textContent = activeGroup ? activeGroup.name : 'لا توجد مجموعات';
   el('enc-active-group-count').textContent = activeGroup ? `${groupItems.length} بطاقة` : '';
-  el('enc-add-item-btn').hidden = readOnly || !activeGroup || !groupItems.length;
+  const addBtn = el('enc-add-item-btn');
+  addBtn.hidden = readOnly || !activeGroup || !groupItems.length;
+  addBtn.classList.toggle('is-limit', limitReached);
+  addBtn.textContent = limitReached ? '🔒 اكتمل حد اليوم (٢/٢)' : '＋ بطاقة جديدة';
 
   const grid = el('enc-cards-grid');
   grid.replaceChildren();
@@ -676,7 +704,7 @@ function renderCardsArea(readOnly) {
     grid.append(card);
   });
 
-  if (!readOnly && activeGroup) {
+  if (!readOnly && activeGroup && !limitReached) {
     const addTile = document.createElement('button');
     addTile.type = 'button';
     addTile.className = 'enc-add-card';
@@ -771,6 +799,10 @@ el('enc-add-group-btn').onclick = async () => {
 };
 
 function openItemModal(existingItem = null, prefillTitle = '') {
+  if (!existingItem && isDailyLimitReached()) {
+    toast('يمكنك إضافة بطاقتين فقط في اليوم الواحد. عد غداً لإضافة المزيد!', true);
+    return;
+  }
   const def = FIELDS[state.activeFieldId] || FIELDS.birds;
   state.editingItemId = existingItem ? existingItem.id : null;
   state.pendingPhotoBlob = null;
@@ -951,6 +983,11 @@ el('enc-item-form').onsubmit = async e => {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.ok) {
+      if (data.dailyLimitReached) {
+        state.dailyUsed = state.dailyLimit;
+        closeModal('enc-item-modal');
+        renderWorkspace();
+      }
       toast(data.error || 'تعذر حفظ البطاقة', true);
       return;
     }
