@@ -881,6 +881,32 @@ export default {
       });
     }
 
+    if (url.pathname === '/api/sa/issue' && request.method === 'GET') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.isAdmin) {
+        return json({ ok: false, error: 'هذه المجلة متاحة للمدير فقط' }, 403);
+      }
+      const id = String(url.searchParams.get('id') || '001').replace(/[^0-9]/g, '').padStart(3, '0');
+      if (!id) return json({ ok: false, error: 'رقم العدد غير صالح' }, 400);
+      const [metaRes, textRes] = await Promise.all([
+        env.ASSETS.fetch(new Request(new URL(`/archive/sa/${id}.json`, url).toString())),
+        env.ASSETS.fetch(new Request(new URL(`/archive/sa/${id}-text.json`, url).toString()))
+      ]);
+      if (!metaRes.ok || !textRes.ok) {
+        return json({ ok: false, error: 'تعذر العثور على العدد المطلوب' }, 404);
+      }
+      const [issue, rows] = await Promise.all([metaRes.json(), textRes.json()]);
+      return json({ ok: true, issue, rows });
+    }
+
+    if (url.pathname.startsWith('/archive/sa/') && request.method === 'GET') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.isAdmin) {
+        return json({ ok: false, error: 'هذه المجلة متاحة للمدير فقط' }, 403);
+      }
+      return env.ASSETS.fetch(request);
+    }
+
     return env.ASSETS.fetch(request);
   }
 };
