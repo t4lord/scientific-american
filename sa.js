@@ -90,8 +90,8 @@ function render() {
 
 async function openIssue(issueId) {
   const [response, textResponse] = await Promise.all([
-    fetch(`archive/sa/${issueId}.json`),
-    fetch(`archive/sa/${issueId}-text.json?v=2`)
+    fetch(`archive/sa/${issueId}.json?v=3`),
+    fetch(`archive/sa/${issueId}-text.json?v=3`)
   ]);
   if (!response.ok || !textResponse.ok) throw new Error();
   currentIssue = await response.json();
