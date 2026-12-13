@@ -1136,6 +1136,7 @@ function recordPageVisit(index) {
   userProgress[key] = rec;
   saveLocalProgress(currentUser, userProgress);
   updateUserBarUI();
+  updateAdminButton();
   syncProgressToServer(currentPub, currentIssueNum, rec, justCompleted);
 
   if (justCompleted) {
@@ -1251,6 +1252,7 @@ async function loginUser(username, pin) {
   if (el('user-pin-input')) el('user-pin-input').value = '';
   updateUserBarUI();
   updateAdminButton();
+  updateAdminButton();
   buildSectionList();
   const panel = el('user-panel');
   if (panel) panel.hidden = true;
@@ -1272,6 +1274,7 @@ function logoutUser(fromIdle = false) {
   localStorage.removeItem('waraq_user_approved');
   showUserError('');
   updateUserBarUI();
+  updateAdminButton();
   updateAdminButton();
   buildSectionList();
   const panel = el('user-panel');
@@ -1489,6 +1492,7 @@ async function openAdminUsersProgress() {
             currentUserApproved = nextApproved;
             localStorage.setItem('waraq_user_approved', nextApproved ? '1' : '0');
             updateUserBarUI();
+  updateAdminButton();
             selectPublication();
           }
           openAdminUsersProgress();
@@ -1666,6 +1670,7 @@ async function initUserBar() {
     resetIdleTimer();
   }
   updateUserBarUI();
+  updateAdminButton();
 
   try {
     const res = await fetch('/api/users?_t=' + Date.now());
@@ -1696,6 +1701,7 @@ async function refreshUserApprovalAndProgress(forceReloadContent) {
       localStorage.setItem('waraq_user_approved', currentUserApproved ? '1' : '0');
       await applyProgressRows(data.progress);
       updateUserBarUI();
+  updateAdminButton();
       updateAdminButton();
       buildSectionList();
       if (forceReloadContent || (!wasApproved && isUserApproved())) {

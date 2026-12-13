@@ -12,3 +12,4 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .auth-gate button{padding:.45em .8em;font-weight:bold;background:#232c28;color:#fff;border-color:#232c28}
 .auth-error{color:#a12626 !important;margin-top:.7rem !important;font-size:.85rem}
 .back-link{display:inline-block;margin-top:.8rem;font-size:.86rem}
+[hidden]{display:none !important}
