@@ -881,6 +881,17 @@ export default {
       });
     }
 
+    if (url.pathname === '/api/sa/index' && request.method === 'GET') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.isAdmin) {
+        return json({ ok: false, error: 'هذه المجلة متاحة للمدير فقط' }, 403);
+      }
+      const res = await env.ASSETS.fetch(new Request(new URL('/archive/sa/index.json', url).toString()));
+      if (!res.ok) return json({ ok: false, error: 'تعذر تحميل فهرس الأعداد' }, 404);
+      const data = await res.json();
+      return json({ ok: true, issues: data.issues || [] });
+    }
+
     if (url.pathname === '/api/sa/issue' && request.method === 'GET') {
       const auth = await getEncyclopediaAuth(request, env);
       if (!auth.isAdmin) {

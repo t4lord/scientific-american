@@ -197,6 +197,27 @@ issueSel.onchange = () => openIssue(issueSel.value).catch(() => {
   byId('note').textContent = 'تعذّر تحميل العدد. أعد تحميل الصفحة.';
 });
 
+async function loadIssueIndex() {
+  const res = await fetch('/api/sa/index', { headers: authHeaders() });
+  if (res.status === 401 || res.status === 403) {
+    showGate();
+    return false;
+  }
+  const data = await res.json().catch(() => ({}));
+  if (res.ok && data.ok && Array.isArray(data.issues) && data.issues.length) {
+    const prev = issueSel.value;
+    issueSel.replaceChildren();
+    for (const item of data.issues) {
+      issueSel.add(new Option(item.label || item.id, item.id));
+    }
+    if (prev && [...issueSel.options].some(o => o.value === prev)) {
+      issueSel.value = prev;
+    }
+  }
+  await openIssue(issueSel.value || '001');
+  return true;
+}
+
 byId('saLoginForm').onsubmit = async e => {
   e.preventDefault();
   const btn = byId('saLoginBtn');
@@ -223,7 +244,7 @@ byId('saLoginForm').onsubmit = async e => {
     }
     localStorage.setItem('waraq_user', data.username || username);
     localStorage.setItem('waraq_user_pin', pin);
-    await openIssue(issueSel.value);
+    await loadIssueIndex();
   } catch {
     showGate('تعذّر الاتصال بالخادم.');
   } finally {
@@ -232,6 +253,6 @@ byId('saLoginForm').onsubmit = async e => {
   }
 };
 
-openIssue(issueSel ? issueSel.value : '001').catch(() => {
+loadIssueIndex().catch(() => {
   byId('note').textContent = 'تعذّر تحميل العدد. أعد تحميل الصفحة.';
 });
