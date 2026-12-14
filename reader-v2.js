@@ -364,18 +364,13 @@ function buildSectionList() {
     num.className = 'thumb-num';
     num.textContent = numbers.format(s.page || i + 1);
 
-    if (webpSupported !== false) {
-      const img = document.createElement('img');
-      img.className = 'thumb-img';
-      img.src = resolveImageUrl(s.image);
-      img.alt = b.title;
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      b.append(img, num);
-    } else {
-      b.className += ' no-thumb';
-      b.append(num);
-    }
+    const img = document.createElement('img');
+    img.className = 'thumb-img';
+    img.src = resolveImageUrl(s.image);
+    img.alt = b.title;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    b.append(img, num);
     row.append(b);
 
     if (admin && adminEditMode && s.id) {
