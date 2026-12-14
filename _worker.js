@@ -9,7 +9,7 @@ function json(data, status = 200) {
 }
 
 const ALLOWED_PUBS = new Set([
-  'qafilah', 'manhal', 'darah', 'uloom', 'faisalsci'
+  'qafilah', 'manhal', 'darah', 'uloom', 'faisalsci', 'sa'
 ]);
 
 const ENCYCLOPEDIA_FIELDS = {

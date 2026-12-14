@@ -1,12 +1,12 @@
 'use strict';
 
-const CACHE_NAME = 'waraq-shell-v48';
+const CACHE_NAME = 'waraq-shell-v49';
 const APP_SHELL = [
   './',
   './index.html',
   './scientific-american.html',
-  './sa.css?v=4',
-  './sa.js?v=6',
+  './sa.css?v=5',
+  './sa.js?v=7',
   './manhal.html',
   './darah.html',
   './uloom.html',

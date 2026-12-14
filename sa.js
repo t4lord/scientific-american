@@ -7,18 +7,40 @@ let currentRows = [];
 let currentPageIdx = 0;
 let original = false;
 let currentObjectUrl = null;
+let saProgressMap = {};
+let issueListMeta = [];
+
+function getCreds() {
+  return {
+    user: localStorage.getItem('waraq_user') || '',
+    pin: localStorage.getItem('waraq_user_pin') || '',
+    adminPin: sessionStorage.getItem('waraq_admin_pin') || ''
+  };
+}
 
 function authHeaders(extra = {}) {
   const h = { ...extra };
-  const u = localStorage.getItem('waraq_user') || '';
-  const p = localStorage.getItem('waraq_user_pin') || '';
-  const ap = sessionStorage.getItem('waraq_admin_pin') || '';
-  if (u && p) {
-    h['X-User-Name'] = encodeURIComponent(u);
-    h['X-User-Pin'] = p;
+  const { user, pin, adminPin } = getCreds();
+  if (user && pin) {
+    h['X-User-Name'] = encodeURIComponent(user);
+    h['X-User-Pin'] = pin;
   }
-  if (ap) h['X-Admin-Pin'] = ap;
+  if (adminPin) h['X-Admin-Pin'] = adminPin;
   return h;
+}
+
+function updateUserHeader() {
+  const { user } = getCreds();
+  const badge = byId('saUserBadge');
+  const logoutBtn = byId('saLogoutBtn');
+  if (user) {
+    badge.textContent = '⭐ ' + user;
+    badge.hidden = false;
+    logoutBtn.hidden = false;
+  } else {
+    badge.hidden = true;
+    logoutBtn.hidden = true;
+  }
 }
 
 function showGate(msg = '') {
@@ -34,6 +56,7 @@ function showReader() {
   byId('authGate').hidden = true;
   byId('saMain').hidden = false;
   byId('saTools').hidden = false;
+  updateUserHeader();
 }
 
 const dialog = byId('articleDialog');
@@ -76,6 +99,99 @@ function fitText() {
 }
 
 new ResizeObserver(fitText).observe(byId('sheet'));
+
+async function loadProgressFromServer() {
+  const { user, pin } = getCreds();
+  if (!user || !pin) return;
+  try {
+    const res = await fetch(`/api/progress?user=${encodeURIComponent(user)}&_t=${Date.now()}`, {
+      headers: { 'X-User-Pin': pin }
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.ok) return;
+    saProgressMap = {};
+    for (const r of data.progress || []) {
+      if (r.pub !== 'sa') continue;
+      let visited = [];
+      try { visited = JSON.parse(r.visited_pages || '[]'); } catch {}
+      saProgressMap[Number(r.issue_num)] = {
+        pageIndex: Number(r.page_index) || 0,
+        visited: Array.isArray(visited) ? visited : [],
+        completed: Boolean(r.is_completed),
+        completedAt: r.completed_at || null
+      };
+    }
+    refreshIssueLabels();
+  } catch {}
+}
+
+function refreshIssueLabels() {
+  const sel = byId('issue');
+  if (!sel || !issueListMeta.length) return;
+  const val = sel.value;
+  sel.replaceChildren();
+  for (const item of issueListMeta) {
+    const rec = saProgressMap[Number(item.number)];
+    const prefix = rec?.completed ? '✓ ' : '';
+    sel.add(new Option(prefix + (item.label || item.id), item.id));
+  }
+  if (val && [...sel.options].some(o => o.value === val)) sel.value = val;
+}
+
+function updateProgressUI(issueNum, pageIndex, totalPages) {
+  const badge = byId('progressBadge');
+  const bar = byId('saProgress');
+  if (bar && totalPages > 0) {
+    bar.style.width = `${((pageIndex + 1) / totalPages) * 100}%`;
+  }
+  const rec = saProgressMap[issueNum];
+  if (!badge || !rec) {
+    if (badge) badge.hidden = true;
+    return;
+  }
+  badge.hidden = false;
+  if (rec.completed) {
+    badge.className = 'progress-badge is-done';
+    badge.textContent = '✓ مكتمل';
+  } else {
+    badge.className = 'progress-badge';
+    badge.textContent = `تقدّمك: ${arabic.format(rec.visited.length)} / ${arabic.format(totalPages)}`;
+  }
+}
+
+async function recordPageProgress(issueNum, pageIndex, totalPages) {
+  const rec = saProgressMap[issueNum] || { pageIndex: 0, visited: [], completed: false, completedAt: null };
+  const visitedSet = new Set(rec.visited);
+  visitedSet.add(pageIndex);
+  rec.visited = Array.from(visitedSet).sort((a, b) => a - b);
+  rec.pageIndex = pageIndex;
+  if (!rec.completed && totalPages > 0 && rec.visited.length >= totalPages) {
+    rec.completed = true;
+    rec.completedAt = rec.completedAt || new Date().toISOString();
+    refreshIssueLabels();
+  }
+  saProgressMap[issueNum] = rec;
+  updateProgressUI(issueNum, pageIndex, totalPages);
+
+  const { user, pin } = getCreds();
+  if (!user || !pin) return;
+  try {
+    await fetch('/api/progress', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-User-Pin': pin },
+      body: JSON.stringify({
+        username: user,
+        pin,
+        pub: 'sa',
+        issue: issueNum,
+        pageIndex,
+        visitedPages: rec.visited,
+        isCompleted: rec.completed,
+        completedAt: rec.completedAt
+      })
+    });
+  } catch {}
+}
 
 async function loadScanImage(url, altText) {
   const scan = byId('scan');
@@ -136,6 +252,7 @@ function render() {
     button.onclick = () => openArticle(row);
     container.append(button);
   }
+  recordPageProgress(currentIssue.number, index, total);
   fitText();
 }
 
@@ -151,7 +268,8 @@ async function openIssue(issueId) {
   showReader();
   currentIssue = data.issue;
   currentRows = data.rows || [];
-  currentPageIdx = 0;
+  const savedIdx = saProgressMap[currentIssue.number]?.pageIndex || 0;
+  currentPageIdx = savedIdx >= 0 && savedIdx < currentIssue.pages.length ? savedIdx : 0;
 
   document.querySelector('h1').textContent = currentIssue.title;
   byId('english').textContent = currentIssue.english;
@@ -198,6 +316,7 @@ issueSel.onchange = () => openIssue(issueSel.value).catch(() => {
 });
 
 async function loadIssueIndex() {
+  await loadProgressFromServer();
   const res = await fetch('/api/sa/index', { headers: authHeaders() });
   if (res.status === 401 || res.status === 403) {
     showGate();
@@ -205,18 +324,22 @@ async function loadIssueIndex() {
   }
   const data = await res.json().catch(() => ({}));
   if (res.ok && data.ok && Array.isArray(data.issues) && data.issues.length) {
-    const prev = issueSel.value;
-    issueSel.replaceChildren();
-    for (const item of data.issues) {
-      issueSel.add(new Option(item.label || item.id, item.id));
-    }
-    if (prev && [...issueSel.options].some(o => o.value === prev)) {
-      issueSel.value = prev;
-    }
+    issueListMeta = data.issues;
+    refreshIssueLabels();
   }
   await openIssue(issueSel.value || '001');
   return true;
 }
+
+byId('saLogoutBtn').onclick = () => {
+  localStorage.removeItem('waraq_user');
+  localStorage.removeItem('waraq_user_pin');
+  localStorage.removeItem('waraq_user_role');
+  localStorage.removeItem('waraq_user_approved');
+  sessionStorage.removeItem('waraq_admin_pin');
+  saProgressMap = {};
+  showGate();
+};
 
 byId('saLoginForm').onsubmit = async e => {
   e.preventDefault();
@@ -244,6 +367,8 @@ byId('saLoginForm').onsubmit = async e => {
     }
     localStorage.setItem('waraq_user', data.username || username);
     localStorage.setItem('waraq_user_pin', pin);
+    localStorage.setItem('waraq_user_role', 'admin');
+    localStorage.setItem('waraq_user_approved', '1');
     await loadIssueIndex();
   } catch {
     showGate('تعذّر الاتصال بالخادم.');
