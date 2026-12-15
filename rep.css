@@ -63,10 +63,10 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .ency-img-card figcaption{font-size:12px;line-height:1.45;color:#555;padding:7px 9px;text-align:center;direction:ltr}
 .ency-ref{display:block;padding:12px;background:#eee9df;border-radius:8px;text-decoration:none;font-size:13.5px;color:#82613d}
 .ency-ref small{display:block;color:#666;margin-top:3px}
-.ency-fig svg{width:100%;max-height:480px;cursor:zoom-in;display:block}
-.ency-fig svg text{fill:#262923;font-family:Tahoma,Arial}
-.ency-fig svg rect{fill:#eee9df;stroke:#82613d}
-.ency-fig svg path,.ency-fig svg line{stroke:#82613d}
+.ency-fig svg{width:100%;height:auto;max-height:480px;cursor:zoom-in;display:block;margin:auto}
+:where(.ency-fig svg text){fill:#262923;font-family:Tahoma,Arial}
+:where(.ency-fig svg rect){fill:#eee9df;stroke:#82613d}
+:where(.ency-fig svg path,.ency-fig svg line){stroke:#82613d}
 .ency-fig figcaption{color:#666;font-size:.85rem;margin-top:6px;text-align:center}
 .ency-section{border-top:1px solid #ddd8cc;border-bottom:0;border-left:0;border-right:0;border-radius:0;background:transparent;padding:12px 0;margin:0}
 .ency-section>summary{cursor:pointer;font-weight:700;font-size:1.15rem;color:#82613d}
