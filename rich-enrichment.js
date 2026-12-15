@@ -5,10 +5,27 @@
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
+  const isImgUrl = url =>
+    /\.(png|jpe?g|webp|gif|svg)(\?[^\s]*)?$/i.test(url) ||
+    /\/api\/encyclopedia\/photo\/|Special:FilePath|oaiusercontent\.com|images\.unsplash\.com/i.test(url);
+
   function inlineMd(str) {
-    let out = esc(str);
-    out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, url) => `<img src="${esc(url)}" alt="${esc(alt)}" loading="lazy">`);
-    out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/[^)\s]+)\)/g, (_, txt, url) => `<a href="${esc(url)}" target="_blank" rel="noopener">${txt}</a>`);
+    let raw = String(str || '');
+    // Preserve raw <img src="..."> tags by converting to markdown image syntax before escaping
+    raw = raw.replace(/<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi, (_, src) => `![](${src})`);
+    let out = esc(raw);
+    out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, alt, url) =>
+      `<img src="${esc(url)}" alt="${esc(alt)}" loading="lazy">`
+    );
+    out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/[^)\s]+)\)/g, (_, txt, url) =>
+      isImgUrl(url)
+        ? `<img src="${esc(url)}" alt="${esc(txt)}" loading="lazy">`
+        : `<a href="${esc(url)}" target="_blank" rel="noopener">${txt}</a>`
+    );
+    out = out.replace(/(^|[\s>])(https?:\/\/[^\s<]+|\/api\/encyclopedia\/photo\/[^\s<]+)/g, (m, pre, url) => {
+      if (!isImgUrl(url)) return m;
+      return `${pre}<img src="${esc(url)}" alt="" loading="lazy">`;
+    });
     out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
     out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
     out = out.replace(/\*([^*]+)\*/g, '<em>$1</em>');

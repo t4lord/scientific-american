@@ -207,7 +207,10 @@ if (byId('enrichForm')) {
     try {
       const title = byId('enrichTitle').value.trim();
       const body = byId('enrichBody').value.trim();
-      const images = byId('enrichImgs').value.split(',').map(s => s.trim()).filter(Boolean);
+      const images = byId('enrichImgs').value
+        .split(/[\n,]+/)
+        .map(s => s.trim().replace(/^!?\[[^\]]*\]\(([^)]+)\)$/, '$1').trim())
+        .filter(Boolean);
       const res = await fetch('/api/enrichment', {
         method: 'POST',
         headers: authHeaders({ 'Content-Type': 'application/json' }),
