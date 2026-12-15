@@ -139,7 +139,29 @@
     }).catch(() => {});
   }
 
+  function bellamyDiagram(t) {
+    let body = '';
+    if (t === 'bellamy') {
+      const waves = Array.from({ length: 7 }, (_, i) => `<path d="M15 ${105 + i * 15} Q55 ${85 + i * 15} 95 ${105 + i * 15} T175 ${105 + i * 15} T255 ${105 + i * 15} T325 ${105 + i * 15}" fill="none" stroke="#795438" stroke-width="5"/>`).join('');
+      const drops = Array.from({ length: 9 }, (_, i) => `<path d="M${30 + i * 34} 20 q-15 30 0 30 q15 0 0 -30" fill="#60a5fa"/>`).join('');
+      body = `<label>الجلد المعالج <input type="checkbox" checked onchange="this.closest('.ency-card').querySelector('.coat').style.opacity=this.checked?1:0;this.closest('.ency-card').querySelector('.penetrate').style.opacity=this.checked?0:1"></label> ` +
+        `<label>شدة الماء <input type="range" min="10" max="100" value="55" oninput="this.closest('.ency-card').querySelector('.rain').style.opacity=this.value/100"></label>` +
+        `<svg viewBox="0 0 340 220"><rect x="12" y="90" width="316" height="120" fill="#b58b62"/>${waves}<g class="rain" opacity=".55">${drops}</g><rect class="coat" x="12" y="82" width="316" height="12" fill="#c18b37"/><g class="penetrate" opacity="0"><path d="M60 85 V180 M150 85 V180 M240 85 V180" stroke="#60a5fa" stroke-width="6" stroke-dasharray="5 5"/></g></svg>`;
+    } else if (t === 'bellamypie') {
+      body = `<svg viewBox="0 0 320 190"><circle cx="160" cy="90" r="65" stroke="#c9a14d" stroke-width="35" fill="none"/><circle cx="160" cy="90" r="65" stroke="#96704b" stroke-width="35" fill="none" stroke-dasharray="102.1 306.3"/><circle cx="160" cy="90" r="65" stroke="#7898ad" stroke-width="35" fill="none" stroke-dasharray="102.1 306.3" stroke-dashoffset="-102.1"/><text x="160" y="95" text-anchor="middle">4 غالونات</text></svg><p>الكتان 50% — الجوز 25% — الخشخاش 25%</p>`;
+    } else {
+      const labels = t === 'bellamyoxid'
+        ? ['زيت سائل', 'تفاعل مع الأكسجين', 'غشاء متماسك']
+        : t === 'bellamychain'
+          ? ['الزراعة وتربية الحيوانات', 'المدابغ ومعاصر الزيوت', 'معالجة الجلود ضد الماء', 'المنتجات النهائية']
+          : ['الماء الخارجي', 'الطبقة الخارجية', 'الغشاء الواقي', 'انتقال بخار الرطوبة'];
+      body = `<svg viewBox="0 0 340 ${labels.length * 65}">${labels.map((l, i) => `<rect x="45" y="${i * 65 + 5}" width="250" height="45" rx="7" fill="#a88a60" fill-opacity=".25"/><text x="170" y="${i * 65 + 32}" text-anchor="middle">${esc(l)}</text>${i < labels.length - 1 ? `<path d="M170 ${i * 65 + 50} v15" stroke="currentColor"/>` : ''}`).join('')}</svg>`;
+    }
+    return `<div class="ency-card ency-fig">${body}<small>مخطط توضيحي حديث، وليس وثيقة تاريخية أصلية.</small></div>`;
+  }
+
   function encyDiagram(type) {
+    if (type.startsWith('bellamy')) return bellamyDiagram(type);
     const node = (x, y, w, h, lines) =>
       `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
       lines.split('|').map((t, i, arr) => `<text x="${x + w / 2}" y="${y + h / 2 + (i - (arr.length - 1) / 2) * 19 + 5}" text-anchor="middle" font-size="13">${esc(t)}</text>`).join('');
@@ -251,9 +273,9 @@
     });
     const numStr = `00${idx + 1}`;
     const sectorsHtml = idx
-      ? renderEncyLines('@جدول:الرقم|الاختراع|القطاع;001|قبعات شعر الجداء|المنسوجات والملابس;002|الدباغة المعدنية|الجلود والكيمياء')
+      ? renderEncyLines('@جدول:الرقم|الاختراع|القطاع;001|قبعات شعر الجداء|المنسوجات والملابس;002|الدباغة المعدنية|الجلود والكيمياء' + (idx >= 2 ? ';013|تحصين الجلود ضد الماء|الجلود' : ''))
       : '<small>القطاع الأول: صناعة الملابس والمنسوجات.</small>';
-    html += `<div class="ency-card"><h3>📚 سجل الموسوعة التراكمي</h3><div class="ency-stats"><div>المقالات المدروسة<b>${esc(numStr)}</b></div><div>السنة الحالية<b>1794</b></div><div>القطاعات المدروسة<b>${idx + 1}</b></div></div>${sectorsHtml}</div>`;
+    html += `<div class="ency-card"><h3>📚 سجل الموسوعة التراكمي</h3><div class="ency-stats"><div>المقالات المدروسة<b>${esc(numStr)}</b></div><div>السنة الحالية<b>1794</b></div><div>القطاعات المدروسة<b>${Math.min(idx + 1, 2)}</b></div></div>${sectorsHtml}</div>`;
     html += `<dialog class="ency-zoom"><button type="button" class="ency-zoom-close">إغلاق ✕</button><div class="ency-zoom-content"></div></dialog>`;
     wrap.innerHTML = html;
     container.append(wrap);
