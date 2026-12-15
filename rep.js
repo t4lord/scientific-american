@@ -501,6 +501,13 @@ async function openIssue(issueId) {
   if (!response.ok || !data.ok) throw new Error();
 
   showReader();
+  try {
+    localStorage.setItem('waraq_rep_issue', issueId);
+    const u = new URL(location.href);
+    u.searchParams.set('issue', issueId);
+    history.replaceState(null, '', u);
+  } catch {}
+  issueSel.value = issueId;
   currentIssue = data.issue;
   currentRows = data.rows || [];
   await loadEnrichments(currentIssue.number);
@@ -563,7 +570,15 @@ async function loadIssueIndex() {
     issueListMeta = data.issues;
     refreshIssueLabels();
   }
-  await openIssue(issueSel.value || '001');
+  let initialIssue = issueSel.value || '001';
+  try {
+    const wanted = new URLSearchParams(location.search).get('issue') || localStorage.getItem('waraq_rep_issue');
+    if (wanted && issueListMeta.some(m => m.id === wanted)) {
+      initialIssue = wanted;
+      issueSel.value = wanted;
+    }
+  } catch {}
+  await openIssue(initialIssue);
   return true;
 }
 

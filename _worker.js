@@ -995,6 +995,9 @@ export default {
     }
 
     if (url.pathname.startsWith('/archive/rep/') && request.method === 'GET') {
+      if (/^\/archive\/rep\/\d+\/ency_[^/]+\.(webp|svg|png|jpe?g)$/i.test(url.pathname)) {
+        return env.ASSETS.fetch(request);
+      }
       const auth = await getEncyclopediaAuth(request, env);
       if (!auth.isAdmin) {
         return json({ ok: false, error: 'هذه الصحيفة متاحة للمدير فقط' }, 403);
