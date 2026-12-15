@@ -9,6 +9,8 @@ let original = false;
 let currentObjectUrl = null;
 let saProgressMap = {};
 let issueListMeta = [];
+let enrichMap = {};
+let activeArticleKey = null;
 
 function getCreds() {
   return {
@@ -103,12 +105,132 @@ if (copyBtn) {
   };
 }
 
+function renderEnrichment(articleKey) {
+  const sec = byId('articleExtra');
+  const form = byId('enrichForm');
+  if (form) form.hidden = true;
+  if (!sec) return;
+  const item = enrichMap[articleKey];
+  if (!item || (!item.title && !item.body && !(item.images && item.images.length))) {
+    sec.hidden = true;
+    sec.replaceChildren();
+    return;
+  }
+  sec.hidden = false;
+  sec.replaceChildren();
+  const head = document.createElement('div');
+  head.className = 'article-extra-head';
+  const h3 = document.createElement('h3');
+  h3.textContent = item.title || '✨ إثراء موسوعي';
+  head.append(h3);
+  sec.append(head);
+  if (item.body) {
+    const body = document.createElement('div');
+    body.className = 'article-extra-body';
+    body.textContent = item.body;
+    sec.append(body);
+  }
+  if (Array.isArray(item.images) && item.images.length) {
+    const gal = document.createElement('div');
+    gal.className = 'article-extra-gallery';
+    for (const url of item.images) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      const img = document.createElement('img');
+      img.src = url;
+      img.alt = item.title || 'صورة توضيحية';
+      img.loading = 'lazy';
+      a.append(img);
+      gal.append(a);
+    }
+    sec.append(gal);
+  }
+}
+
+async function loadEnrichments(issueNum) {
+  enrichMap = {};
+  try {
+    const res = await fetch(`/api/enrichment?pub=sa&issue=${encodeURIComponent(issueNum)}`, { headers: authHeaders() });
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.ok) {
+      for (const r of data.items || []) {
+        let imgs = [];
+        try { imgs = JSON.parse(r.images_json || '[]'); } catch {}
+        enrichMap[r.article] = { title: r.title || '', body: r.body || '', images: Array.isArray(imgs) ? imgs : [] };
+      }
+    }
+  } catch {}
+}
+
+if (byId('enrichBtn')) {
+  byId('enrichBtn').onclick = () => {
+    const form = byId('enrichForm');
+    if (!form || !activeArticleKey) return;
+    const cur = enrichMap[activeArticleKey] || { title: '', body: '', images: [] };
+    byId('enrichTitle').value = cur.title;
+    byId('enrichBody').value = cur.body;
+    byId('enrichImgs').value = (cur.images || []).join(', ');
+    form.hidden = !form.hidden;
+  };
+}
+if (byId('enrichCancel')) {
+  byId('enrichCancel').onclick = () => { byId('enrichForm').hidden = true; };
+}
+if (byId('enrichFile')) {
+  byId('enrichFile').onchange = async e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    try {
+      const res = await fetch('/api/encyclopedia/upload-photo', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': file.type || 'image/jpeg' }),
+        body: file
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok && data.photoKey) {
+        const url = `/api/encyclopedia/photo/${encodeURIComponent(data.photoKey)}`;
+        const inp = byId('enrichImgs');
+        inp.value = inp.value.trim() ? `${inp.value.trim()}, ${url}` : url;
+      }
+    } catch {}
+    e.target.value = '';
+  };
+}
+if (byId('enrichForm')) {
+  byId('enrichForm').onsubmit = async e => {
+    e.preventDefault();
+    if (!currentIssue || !activeArticleKey) return;
+    const btn = byId('enrichSave');
+    btn.disabled = true;
+    try {
+      const title = byId('enrichTitle').value.trim();
+      const body = byId('enrichBody').value.trim();
+      const images = byId('enrichImgs').value.split(',').map(s => s.trim()).filter(Boolean);
+      const res = await fetch('/api/enrichment', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ pub: 'sa', issue: currentIssue.number, article: activeArticleKey, title, body, images })
+      });
+      if (res.ok) {
+        enrichMap[activeArticleKey] = { title, body, images };
+        renderEnrichment(activeArticleKey);
+      }
+    } finally {
+      btn.disabled = false;
+    }
+  };
+}
+
 function openArticle(row) {
+  activeArticleKey = row.article;
   const parts = currentRows.filter(part => part.page === row.page && part.article === row.article);
   byId('arabicText').textContent = parts.map(part => part.ar).join('\n');
   byId('englishText').textContent = parts.map(part => part.en).join('\n');
   byId('englishText').hidden = true;
   compare.textContent = 'مقارنة النص الإنجليزي';
+  renderEnrichment(row.article);
   dialog.showModal();
   const box = dialog.querySelector('.dialogBox');
   if (box) box.scrollTop = 0;
@@ -259,7 +381,11 @@ function render() {
 
   edition.hidden = original;
   byId('mast').hidden = index !== 0;
-  mode.textContent = original ? 'عرض الترجمة العربية' : 'عرض الأصل';
+  mode.setAttribute('aria-pressed', String(original));
+  mode.classList.toggle('is-active', original);
+  const modeLabel = original ? 'عرض الترجمة العربية' : 'عرض الأصل';
+  mode.title = modeLabel;
+  mode.setAttribute('aria-label', modeLabel);
   byId('note').textContent = original ? 'الصفحة الأصلية' : 'اضغط على النص لقراءته بحجم مريح';
   const wsBase = currentIssue.wikisourceBase || ('https://en.wikisource.org/wiki/Page:Scientific_American_-_Series_1_-_Volume_001_-_Issue_' + String(currentIssue.number).padStart(2, '0') + '.pdf/');
   byId('transcript').href = wsBase + (index + 1);
@@ -329,6 +455,7 @@ async function openIssue(issueId) {
   showReader();
   currentIssue = data.issue;
   currentRows = data.rows || [];
+  await loadEnrichments(currentIssue.number);
   const savedIdx = saProgressMap[currentIssue.number]?.pageIndex || 0;
   currentPageIdx = savedIdx >= 0 && savedIdx < currentIssue.pages.length ? savedIdx : 0;
 

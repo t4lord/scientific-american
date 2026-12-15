@@ -881,6 +881,53 @@ export default {
       });
     }
 
+    if (url.pathname === '/api/enrichment' && request.method === 'GET') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.isAdmin) return json({ ok: false, error: 'متاح للمدير فقط' }, 403);
+      const pub = String(url.searchParams.get('pub') || '').trim();
+      const issueNum = Number(url.searchParams.get('issue') || '1');
+      if (!ALLOWED_PUBS.has(pub) || !Number.isInteger(issueNum) || issueNum < 1) {
+        return json({ ok: false, error: 'بيانات غير صالحة' }, 400);
+      }
+      await env.DB.prepare(
+        'CREATE TABLE IF NOT EXISTS article_enrichments (pub TEXT NOT NULL, issue_num INTEGER NOT NULL, article TEXT NOT NULL, title TEXT, body TEXT, images_json TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (pub, issue_num, article))'
+      ).run();
+      const { results } = await env.DB.prepare(
+        'SELECT article, title, body, images_json, updated_at FROM article_enrichments WHERE pub = ? AND issue_num = ?'
+      ).bind(pub, issueNum).all();
+      return json({ ok: true, items: results || [] });
+    }
+
+    if (url.pathname === '/api/enrichment' && request.method === 'POST') {
+      const auth = await getEncyclopediaAuth(request, env);
+      if (!auth.isAdmin) return json({ ok: false, error: 'متاح للمدير فقط' }, 403);
+      const body = await request.json().catch(() => ({}));
+      const pub = String(body.pub || '').trim();
+      const issueNum = Number(body.issue || 1);
+      const article = String(body.article || '').trim().slice(0, 120);
+      const title = String(body.title || '').trim().slice(0, 200);
+      const text = String(body.body || '').trim().slice(0, 20000);
+      const images = Array.isArray(body.images) ? body.images.map(u => String(u).trim()).filter(Boolean).slice(0, 12) : [];
+      if (!ALLOWED_PUBS.has(pub) || !Number.isInteger(issueNum) || issueNum < 1 || !article) {
+        return json({ ok: false, error: 'بيانات غير صالحة' }, 400);
+      }
+      await env.DB.prepare(
+        'CREATE TABLE IF NOT EXISTS article_enrichments (pub TEXT NOT NULL, issue_num INTEGER NOT NULL, article TEXT NOT NULL, title TEXT, body TEXT, images_json TEXT, updated_at TEXT DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY (pub, issue_num, article))'
+      ).run();
+      if (!title && !text && !images.length) {
+        await env.DB.prepare('DELETE FROM article_enrichments WHERE pub = ? AND issue_num = ? AND article = ?')
+          .bind(pub, issueNum, article).run();
+        return json({ ok: true, deleted: true });
+      }
+      await env.DB.prepare(
+        `INSERT INTO article_enrichments (pub, issue_num, article, title, body, images_json, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+         ON CONFLICT(pub, issue_num, article) DO UPDATE SET
+           title = excluded.title, body = excluded.body, images_json = excluded.images_json, updated_at = CURRENT_TIMESTAMP`
+      ).bind(pub, issueNum, article, title, text, JSON.stringify(images)).run();
+      return json({ ok: true });
+    }
+
     if (url.pathname === '/api/sa/index' && request.method === 'GET') {
       const auth = await getEncyclopediaAuth(request, env);
       if (!auth.isAdmin) {

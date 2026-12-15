@@ -17,4 +17,22 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .progress-badge{font-size:.8rem;padding:.2em .65em;border-radius:999px;background:#e8efe9;border:1px solid #9bbb9f;color:#1f4d27;font-weight:bold}
 .progress-badge.is-done{background:#236750;border-color:#236750;color:#fff}
 #saProgress{position:absolute;top:0;right:0;height:3px;width:0;background:#236750;z-index:5;transition:width .25s ease}
+.icon-toggle-btn{display:inline-grid;place-items:center;width:34px;height:32px;padding:0}
+.icon-toggle-btn.is-active{background:#236750;border-color:#236750;color:#fff}
+.enrich-btn{font-size:.85rem;background:#f4efe0;border-color:#c6b68a;color:#3d3012}
+.article-extra{margin-top:1.2rem;padding:1rem 1.1rem;border-radius:8px;background:#f7f2e4;border:1px solid #d5c7a3}
+.article-extra-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.6rem}
+.article-extra-head h3{margin:0;font-size:1.05rem;color:#234738}
+.article-extra-body{font:1.05rem/1.75 Georgia,'Times New Roman',serif;white-space:pre-line;color:#24211a}
+.article-extra-gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:.6rem;margin-top:.8rem}
+.article-extra-gallery a{display:block;border-radius:6px;overflow:hidden;border:1px solid #cbbfa1;background:#fff}
+.article-extra-gallery img{display:block;width:100%;height:110px;object-fit:cover}
+.enrich-form{margin-top:1rem;padding:1rem;border-radius:8px;background:#f6f3e8;border:1px dashed #b9ab84;display:flex;flex-direction:column;gap:.6rem}
+.enrich-form h3{margin:0;font-size:.98rem}
+.enrich-form input,.enrich-form textarea{font:inherit;padding:.45em .65em;border:1px solid #b5ab92;border-radius:4px;background:#fff}
+.enrich-imgs-row{display:flex;gap:.5rem;align-items:center}
+.enrich-imgs-row input[type="text"]{flex:1}
+.enrich-upload-btn{padding:.4em .75em;border:1px solid #aaa99c;border-radius:4px;background:#fffef8;cursor:pointer;font-size:.84rem;white-space:nowrap}
+.enrich-actions{display:flex;gap:.5rem}
+.enrich-actions button[type="submit"]{background:#236750;border-color:#236750;color:#fff;font-weight:bold}
 [hidden]{display:none !important}
