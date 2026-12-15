@@ -139,9 +139,171 @@
     }).catch(() => {});
   }
 
+  function encyDiagram(type) {
+    const node = (x, y, w, h, lines) =>
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>` +
+      lines.split('|').map((t, i, arr) => `<text x="${x + w / 2}" y="${y + h / 2 + (i - (arr.length - 1) / 2) * 19 + 5}" text-anchor="middle" font-size="13">${esc(t)}</text>`).join('');
+    const path = d => `<path d="${d}" fill="none" stroke-width="2"/>`;
+    let s = '';
+    let h = 400;
+    let caption = 'مخطط توضيحي حديث، وليس وثيقة تاريخية أصلية.';
+    if (type === 'hat') {
+      h = 500;
+      s = node(95, 10, 210, 48, 'جلود الجداء') +
+        path('M200 58 V75 H100 V90 M200 75 H300 V90') +
+        node(8, 90, 184, 65, 'نزع الشعر بالجير|الغسل أو الطرق لإزالة الجير') +
+        node(208, 90, 184, 65, 'النزع بالطريقة الحرارية|دون جير أو غسل') +
+        path('M100 155 V170 H300 V155 M200 170 V190') +
+        node(95, 190, 210, 55, 'تجفيف الشعر|في الهواء أو المجفف') +
+        path('M200 245 V260 H100 V280 M200 260 H300 V280') +
+        node(8, 280, 184, 45, 'خلطه بصوف الأغنام') +
+        node(208, 280, 184, 45, 'استخدامه منفردًا') +
+        path('M100 325 V340 H300 V325 M200 340 V355') +
+        node(95, 355, 210, 50, 'صناعة اللباد|بالطريقة التقليدية') +
+        path('M200 405 V425') +
+        '<ellipse cx="200" cy="473" rx="65" ry="13" fill="#554638"/><path d="M160 472 L168 430 Q200 420 232 430 L240 472 Q200 485 160 472" fill="#75604b"/><text x="200" y="498" text-anchor="middle" font-size="12">القبعة النهائية</text>';
+      caption = 'مخطط هندسي معاد إنشاؤه استنادًا إلى وصف البراءة، وليس رسمًا تاريخيًا أصليًا.';
+    } else if (type === 'supply') {
+      h = 300;
+      ['مربو الحيوانات', 'الدباغون ومعالجو الجلود', 'صناع اللباد والقبعات', 'التجار والمستهلكون'].forEach((t, i) => {
+        s += node(60, 8 + i * 75, 280, 48, t);
+        if (i < 3) s += path(`M200 ${56 + i * 75} V${83 + i * 75}`);
+      });
+    } else if (type === 'link') {
+      h = 170;
+      s = node(95, 8, 210, 45, 'جلود الحيوانات الخام') +
+        path('M200 53 V75 H100 V90 M200 75 H300 V90') +
+        node(5, 90, 190, 70, 'الجلد|اختراع أشتون 002|الدباغة المعدنية') +
+        node(205, 90, 190, 70, 'الشعر المنزوع|اختراع تيلستون 001|صناعة القبعات');
+    } else if (type === 'collagen') {
+      h = 245;
+      for (let c = 0; c < 2; c++) {
+        const x = c * 200;
+        s += node(x + 4, 5, 192, 230, '');
+        s += `<text x="${x + 100}" y="28" text-anchor="middle" font-size="14">${c ? 'الدباغة المعدنية' : 'الدباغة النباتية'}</text>`;
+        for (let j = 0; j < 3; j++) {
+          const a = x + 45 + j * 55;
+          s += `<path d="M${a} 45 C${a - 20} 70 ${a + 20} 90 ${a} 110 S${a + 20} 150 ${a} 175" style="stroke:#bc946b" stroke-width="7" fill="none"/>`;
+        }
+        for (const y of [68, 115, 155]) {
+          for (const a of [x + 72, x + 127]) {
+            s += `<circle cx="${a}" cy="${y}" r="8" fill="${c ? '#7897bd' : '#779650'}"/>`;
+          }
+        }
+        s += `<text x="${x + 100}" y="198" text-anchor="middle" font-size="11">${c ? 'ارتباط مركبات الحديد بالألياف' : 'ارتباط التانينات بالألياف'}</text><text x="${x + 100}" y="218" text-anchor="middle" font-size="11">تثبيت بنية الكولاجين</text>`;
+      }
+      caption = 'رسم مفاهيمي حديث لتوضيح مبدأ الدباغة، وليس تمثيلًا دقيقًا للروابط الجزيئية أو رسمًا من البراءة الأصلية.';
+    } else if (type === 'chart') {
+      return '<div class="ency-card"><h3>مقارنة مدة دباغة الجلود الثقيلة</h3><p>الدباغة النباتية التقليدية — 12 شهرًا</p><div class="ency-bar"><span style="width:100%"></span></div><p>طريقة أشتون — <output id="encyWeeksOut">6</output> أسابيع</p><div class="ency-bar blue"><span id="encyShortBar" style="width:11.5%"></span></div><label>مدة أشتون المفترضة: <input id="encyWeeks" type="range" min="5" max="7" value="6"></label><h2 id="encySaving">88.5%</h2><small>انخفاض نظري في مدة الإنتاج عند مقارنة سنة كاملة بستة أسابيع. يمكن تغيير الافتراض بين خمسة وسبعة أسابيع.</small></div>';
+    }
+    return `<figure class="ency-fig"><svg viewBox="0 0 400 ${h}" role="img" aria-label="${esc(type)}" tabindex="0">${s}</svg><figcaption>${esc(caption)} — اضغط للتكبير</figcaption></figure>`;
+  }
+
+  function renderEncyLines(t) {
+    const fmt = s => esc(s).replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
+    return String(t || '').split('\n').map(l => {
+      if (l.startsWith('@صور:')) {
+        return '<div class="ency-gallery">' + l.slice(5).split('|').map(q =>
+          `<a class="ency-ref" target="_blank" rel="noopener" href="https://commons.wikimedia.org/w/index.php?search=${encodeURIComponent(q)}&amp;title=Special:MediaSearch&amp;type=image">▧ ${esc(q)}<small>بحث في ويكيميديا كومنز — يحتاج الإنترنت</small></a>`
+        ).join('') + '</div>';
+      }
+      if (l.startsWith('@جدول:')) {
+        return '<table>' + l.slice(6).split(';').map((r, i) =>
+          '<tr>' + r.split('|').map(c => `<${i ? 'td' : 'th'}>${fmt(c)}</${i ? 'td' : 'th'}>`).join('') + '</tr>'
+        ).join('') + '</table>';
+      }
+      if (l.startsWith('@زمن:')) {
+        return '<div class="ency-timeline">' + l.slice(5).split(';').map(r => {
+          const idx = r.indexOf('|');
+          const a = idx >= 0 ? r.slice(0, idx) : r;
+          const b = idx >= 0 ? r.slice(idx + 1) : '';
+          return `<details open><summary>${esc(a)}</summary><p>${esc(b)}</p></details>`;
+        }).join('') + '</div>';
+      }
+      if (l.startsWith('@مصدر:')) {
+        const [a, b, c] = l.slice(6).split('|');
+        return `<p><a href="${esc(b)}" target="_blank" rel="noopener">${esc(a)}</a> — ${esc(c || '')}</p>`;
+      }
+      if (l.startsWith('@رسم:')) return encyDiagram(l.slice(5).trim());
+      if (l.startsWith('# ')) return '<h3>' + fmt(l.slice(2)) + '</h3>';
+      return '<p>' + fmt(l) + '</p>';
+    }).join('');
+  }
+
+  function renderEncyPayload(container, data) {
+    const idx = Number(data.index || 0);
+    const wrap = document.createElement('div');
+    wrap.className = 'ency-wrap';
+    let html = `<div class="ency-card ency-notice">أرشيف الدراسة التاريخية (<span dir="ltr">Repertory of Arts and Manufactures — 1794</span>). روابط الصور هي مراجع بحث عن الموضوعات البصرية الواردة في الردود، وليست نسخًا من الصور الأصلية. المخططات المضمنة رسوم حديثة توضيحية.</div>`;
+    html += `<div class="ency-toolbar"><input type="search" class="ency-search" placeholder="بحث داخل الموسوعة" aria-label="بحث داخل الموسوعة"><button type="button" class="ency-fold">طي / توسيع</button></div>`;
+    html += `<h2 class="ency-title">${esc(data.title || '')}</h2>`;
+    html += renderEncyLines(data.intro || '');
+    (data.sections || []).forEach(([title, body], j) => {
+      const label = `${String(j + 1).padStart(2, '0')} ـ ${title}`;
+      html += `<details class="ency-section" open><summary>${esc(label)}</summary><div class="ency-body">${renderEncyLines(body)}</div></details>`;
+    });
+    const numStr = `00${idx + 1}`;
+    const sectorsHtml = idx
+      ? renderEncyLines('@جدول:الرقم|الاختراع|القطاع;001|قبعات شعر الجداء|المنسوجات والملابس;002|الدباغة المعدنية|الجلود والكيمياء')
+      : '<small>القطاع الأول: صناعة الملابس والمنسوجات.</small>';
+    html += `<div class="ency-card"><h3>📚 سجل الموسوعة التراكمي</h3><div class="ency-stats"><div>المقالات المدروسة<b>${esc(numStr)}</b></div><div>السنة الحالية<b>1794</b></div><div>القطاعات المدروسة<b>${idx + 1}</b></div></div>${sectorsHtml}</div>`;
+    html += `<dialog class="ency-zoom"><button type="button" class="ency-zoom-close">إغلاق ✕</button><div class="ency-zoom-content"></div></dialog>`;
+    wrap.innerHTML = html;
+    container.append(wrap);
+
+    const sections = [...wrap.querySelectorAll('.ency-section')];
+    const searchEl = wrap.querySelector('.ency-search');
+    const foldEl = wrap.querySelector('.ency-fold');
+    if (searchEl) {
+      searchEl.oninput = e => {
+        const q = e.target.value.trim().toLowerCase();
+        sections.forEach(s => {
+          const match = !q || s.textContent.toLowerCase().includes(q);
+          s.hidden = !match;
+          if (q && match) s.open = true;
+        });
+      };
+    }
+    if (foldEl) {
+      foldEl.onclick = () => {
+        const open = sections.some(s => !s.open);
+        sections.forEach(s => { s.open = open; });
+      };
+    }
+    const weeksEl = wrap.querySelector('#encyWeeks');
+    if (weeksEl) {
+      weeksEl.oninput = e => {
+        const n = +e.target.value;
+        wrap.querySelector('#encyWeeksOut').value = n;
+        wrap.querySelector('#encyShortBar').style.width = `${(n / 52) * 100}%`;
+        wrap.querySelector('#encySaving').textContent = `${(100 - (n / 52) * 100).toFixed(1)}%`;
+      };
+    }
+    const zoomDlg = wrap.querySelector('.ency-zoom');
+    const zoomContent = wrap.querySelector('.ency-zoom-content');
+    const zoomClose = wrap.querySelector('.ency-zoom-close');
+    if (zoomClose && zoomDlg) zoomClose.onclick = () => zoomDlg.close();
+    const openZoom = e => {
+      const svg = e.target.closest('svg');
+      if (svg && wrap.contains(svg) && !svg.closest('.ency-zoom') && zoomDlg && zoomContent) {
+        zoomContent.replaceChildren(svg.cloneNode(true));
+        zoomDlg.showModal();
+      }
+    };
+    wrap.addEventListener('click', openZoom);
+    wrap.addEventListener('keydown', e => { if (e.key === 'Enter') openZoom(e); });
+  }
+
   window.renderRichEnrichment = function renderRichEnrichment(container, rawText, opts = {}) {
     container.replaceChildren();
     const text = String(rawText || '').replace(/\r\n/g, '\n');
+    if (text.trim().startsWith('@ency:')) {
+      try {
+        const payload = JSON.parse(text.trim().slice(6));
+        renderEncyPayload(container, payload);
+        return;
+      } catch {}
+    }
 
     // Split on fenced code blocks (```mermaid, ```html, ```...) or raw <svg>...</svg> / <details>...</details>
     const tokenRe = /(```(mermaid|html|svg|[a-zA-Z0-9_-]*)\n[\s\S]*?```|<svg\b[\s\S]*?<\/svg>|<details\b[\s\S]*?<\/details>)/gi;
