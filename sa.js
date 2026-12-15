@@ -61,11 +61,47 @@ function showReader() {
 
 const dialog = byId('articleDialog');
 const compare = byId('compare');
+const copyBtn = byId('copyArticle');
+const copyIconSvg = copyBtn ? copyBtn.innerHTML : '';
 compare.onclick = () => {
   byId('englishText').hidden = !byId('englishText').hidden;
   compare.textContent = byId('englishText').hidden ? 'مقارنة النص الإنجليزي' : 'إخفاء النص الإنجليزي';
 };
 byId('close').onclick = () => dialog.close();
+dialog.addEventListener('click', e => {
+  if (e.target === dialog) dialog.close();
+});
+if (copyBtn) {
+  let copyTimer = null;
+  copyBtn.onclick = async () => {
+    const ar = byId('arabicText').textContent || '';
+    const enEl = byId('englishText');
+    const textToCopy = !enEl.hidden && enEl.textContent ? `${ar}\n\n---\n\n${enEl.textContent}` : ar;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      ok = true;
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = textToCopy;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      try { ok = document.execCommand('copy'); } catch {}
+      ta.remove();
+    }
+    if (ok) {
+      copyBtn.classList.add('is-copied');
+      copyBtn.textContent = '✓';
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => {
+        copyBtn.classList.remove('is-copied');
+        copyBtn.innerHTML = copyIconSvg;
+      }, 1500);
+    }
+  };
+}
 
 function openArticle(row) {
   const parts = currentRows.filter(part => part.page === row.page && part.article === row.article);
@@ -74,7 +110,8 @@ function openArticle(row) {
   byId('englishText').hidden = true;
   compare.textContent = 'مقارنة النص الإنجليزي';
   dialog.showModal();
-  dialog.scrollTop = 0;
+  const box = dialog.querySelector('.dialogBox');
+  if (box) box.scrollTop = 0;
 }
 
 let frame;
