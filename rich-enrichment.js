@@ -7,24 +7,32 @@
 
   const isImgUrl = url =>
     /\.(png|jpe?g|webp|gif|svg)(\?[^\s]*)?$/i.test(url) ||
-    /\/api\/encyclopedia\/photo\/|Special:FilePath|oaiusercontent\.com|images\.unsplash\.com/i.test(url);
+    /\/api\/encyclopedia\/photo\/|Special:FilePath|oaiusercontent\.com|images\.openai\.com|images\.unsplash\.com|purpose=inline/i.test(url);
+
+  const isFaviconUrl = url => /google\.com\/s2\/favicons/i.test(url);
+
+  function renderImgHtml(url, alt) {
+    const label = (alt && alt.toLowerCase() !== 'image') ? `<figcaption>${esc(alt)}</figcaption>` : '';
+    return `<figure class="rich-fig"><a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="${esc(alt)}" loading="lazy"></a>${label}</figure>`;
+  }
 
   function inlineMd(str) {
-    let raw = String(str || '');
+    let raw = String(str || '').replace(/&#x20;/gi, ' ').replace(/&nbsp;/gi, ' ');
     // Preserve raw <img src="..."> tags by converting to markdown image syntax before escaping
     raw = raw.replace(/<img\b[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi, (_, src) => `![](${src})`);
     let out = esc(raw);
     out = out.replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+&quot;[^&]*&quot;)?\)/g, (_, alt, url) =>
-      `<img src="${esc(url)}" alt="${esc(alt)}" loading="lazy">`
+      isFaviconUrl(url) ? '' : renderImgHtml(url, alt)
     );
-    out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/[^)\s]+)\)/g, (_, txt, url) =>
-      isImgUrl(url)
-        ? `<img src="${esc(url)}" alt="${esc(txt)}" loading="lazy">`
-        : `<a href="${esc(url)}" target="_blank" rel="noopener">${txt}</a>`
-    );
+    out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+|\/[^)\s]+)\)/g, (_, txt, url) => {
+      if (isFaviconUrl(url)) return '';
+      return isImgUrl(url)
+        ? renderImgHtml(url, txt)
+        : `<a href="${esc(url)}" target="_blank" rel="noopener">${txt}</a>`;
+    });
     out = out.replace(/(^|[\s>])(https?:\/\/[^\s<]+|\/api\/encyclopedia\/photo\/[^\s<]+)/g, (m, pre, url) => {
-      if (!isImgUrl(url)) return m;
-      return `${pre}<img src="${esc(url)}" alt="" loading="lazy">`;
+      if (isFaviconUrl(url) || !isImgUrl(url)) return m;
+      return `${pre}${renderImgHtml(url, '')}`;
     });
     out = out.replace(/`([^`]+)`/g, '<code>$1</code>');
     out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
