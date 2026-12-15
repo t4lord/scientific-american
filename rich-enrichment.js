@@ -13,7 +13,7 @@
 
   function renderImgHtml(url, alt) {
     const label = (alt && alt.toLowerCase() !== 'image') ? `<figcaption>${esc(alt)}</figcaption>` : '';
-    return `<figure class="rich-fig"><a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="${esc(alt)}" loading="lazy"></a>${label}</figure>`;
+    return `<figure class="rich-fig" data-img-url="${esc(url)}"><a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="${esc(alt)}" loading="lazy"></a>${label}</figure>`;
   }
 
   function inlineMd(str) {
@@ -139,7 +139,7 @@
     }).catch(() => {});
   }
 
-  window.renderRichEnrichment = function renderRichEnrichment(container, rawText) {
+  window.renderRichEnrichment = function renderRichEnrichment(container, rawText, opts = {}) {
     container.replaceChildren();
     const text = String(rawText || '').replace(/\r\n/g, '\n');
 
@@ -191,6 +191,23 @@
       const chunk = document.createElement('div');
       chunk.innerHTML = renderMdBlock(text.slice(last));
       container.append(chunk);
+    }
+    if (typeof opts.onRemoveImage === 'function') {
+      container.querySelectorAll('figure.rich-fig[data-img-url]').forEach(fig => {
+        const url = fig.dataset.imgUrl;
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'fig-del-btn';
+        del.title = 'حذف الصورة';
+        del.setAttribute('aria-label', 'حذف الصورة');
+        del.textContent = '✕';
+        del.onclick = e => {
+          e.preventDefault();
+          e.stopPropagation();
+          opts.onRemoveImage(url);
+        };
+        fig.append(del);
+      });
     }
     runMermaid(container);
   };

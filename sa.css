@@ -36,7 +36,11 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .article-extra-body th{background:#eae1c8;font-weight:bold}
 .article-extra-body hr{border:0;border-top:1px solid #d5c7a3;margin:1em 0}
 .article-extra-body img{max-width:100%;border-radius:6px;margin:.3em 0;border:1px solid #cbbfa1;display:block}
-.article-extra-body figure.rich-fig{margin:.75em 0;padding:.45rem;border-radius:8px;background:#fffdf7;border:1px solid #d5c7a3;display:inline-block;max-width:100%}
+.article-extra-body figure.rich-fig{position:relative;margin:.75em 0;padding:.45rem;border-radius:8px;background:#fffdf7;border:1px solid #d5c7a3;display:inline-block;max-width:100%}
+.article-extra-gallery .gal-item{position:relative;border-radius:6px;overflow:hidden;border:1px solid #cbbfa1;background:#fff}
+.article-extra-gallery .gal-item a{border:0;border-radius:0}
+.fig-del-btn{position:absolute;top:6px;left:6px;width:24px;height:24px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.7);background:rgba(155,28,28,.88);color:#fff;font-size:.78rem;line-height:1;display:grid;place-items:center;cursor:pointer;z-index:2}
+.fig-del-btn:hover{background:#7f1d1d}
 .article-extra-body figure.rich-fig img{margin:0;max-height:280px;width:auto;max-width:100%;object-fit:contain;border:0}
 .article-extra-body figure.rich-fig figcaption{margin-top:.35rem;font-size:.82rem;color:#554c3a;text-align:center}
 .article-extra-body .mermaid{background:#fff;padding:.8rem;border-radius:6px;border:1px solid #d5c7a3;margin:.8em 0;overflow-x:auto;text-align:center;direction:ltr}

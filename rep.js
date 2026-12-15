@@ -104,6 +104,38 @@ if (copyBtn) {
   };
 }
 
+async function removeEnrichmentImage(articleKey, imgUrl) {
+  if (!currentIssue || !articleKey || !imgUrl) return;
+  const item = enrichMap[articleKey];
+  if (!item) return;
+  const escRe = imgUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const nextBody = (item.body || '')
+    .replace(new RegExp(`!?\\[[^\\]]*\\]\\(${escRe}(?:\\s+"[^"]*")?\\)`, 'g'), '')
+    .replace(new RegExp(`<img\\b[^>]*\\bsrc=["']${escRe}["'][^>]*>`, 'gi'), '')
+    .replace(new RegExp(escRe, 'g'), '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+  const nextImages = (item.images || []).filter(u => u !== imgUrl);
+  try {
+    const res = await fetch('/api/enrichment', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        pub: 'rep',
+        issue: currentIssue.number,
+        article: articleKey,
+        title: item.title || '',
+        body: nextBody,
+        images: nextImages
+      })
+    });
+    if (res.ok) {
+      enrichMap[articleKey] = { title: item.title || '', body: nextBody, images: nextImages };
+      renderEnrichment(articleKey);
+    }
+  } catch {}
+}
+
 function renderEnrichment(articleKey) {
   const sec = byId('articleExtra');
   const form = byId('enrichForm');
@@ -126,14 +158,21 @@ function renderEnrichment(articleKey) {
   if (item.body) {
     const body = document.createElement('div');
     body.className = 'article-extra-body';
-    if (window.renderRichEnrichment) window.renderRichEnrichment(body, item.body);
-    else body.textContent = item.body;
+    if (window.renderRichEnrichment) {
+      window.renderRichEnrichment(body, item.body, {
+        onRemoveImage: url => removeEnrichmentImage(articleKey, url)
+      });
+    } else {
+      body.textContent = item.body;
+    }
     sec.append(body);
   }
   if (Array.isArray(item.images) && item.images.length) {
     const gal = document.createElement('div');
     gal.className = 'article-extra-gallery';
     for (const url of item.images) {
+      const wrap = document.createElement('div');
+      wrap.className = 'gal-item';
       const a = document.createElement('a');
       a.href = url;
       a.target = '_blank';
@@ -143,7 +182,19 @@ function renderEnrichment(articleKey) {
       img.alt = item.title || 'صورة توضيحية';
       img.loading = 'lazy';
       a.append(img);
-      gal.append(a);
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'fig-del-btn';
+      del.title = 'حذف الصورة';
+      del.setAttribute('aria-label', 'حذف الصورة');
+      del.textContent = '✕';
+      del.onclick = e => {
+        e.preventDefault();
+        e.stopPropagation();
+        removeEnrichmentImage(articleKey, url);
+      };
+      wrap.append(a, del);
+      gal.append(wrap);
     }
     sec.append(gal);
   }
