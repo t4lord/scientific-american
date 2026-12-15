@@ -126,7 +126,8 @@ function renderEnrichment(articleKey) {
   if (item.body) {
     const body = document.createElement('div');
     body.className = 'article-extra-body';
-    body.textContent = item.body;
+    if (window.renderRichEnrichment) window.renderRichEnrichment(body, item.body);
+    else body.textContent = item.body;
     sec.append(body);
   }
   if (Array.isArray(item.images) && item.images.length) {
