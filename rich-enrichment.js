@@ -199,13 +199,19 @@
     return `<figure class="ency-fig"><svg viewBox="0 0 400 ${h}" role="img" aria-label="${esc(type)}" tabindex="0">${s}</svg><figcaption>${esc(caption)} — اضغط للتكبير</figcaption></figure>`;
   }
 
-  function renderEncyLines(t) {
+  function renderEncyLines(t, imgMap = {}) {
     const fmt = s => esc(s).replace(/\*\*(.*?)\*\*/g, '<b>$1</b>');
     return String(t || '').split('\n').map(l => {
       if (l.startsWith('@صور:')) {
-        return '<div class="ency-gallery">' + l.slice(5).split('|').map(q =>
-          `<a class="ency-ref" target="_blank" rel="noopener" href="https://commons.wikimedia.org/w/index.php?search=${encodeURIComponent(q)}&amp;title=Special:MediaSearch&amp;type=image">▧ ${esc(q)}<small>بحث في ويكيميديا كومنز — يحتاج الإنترنت</small></a>`
-        ).join('') + '</div>';
+        return '<div class="ency-gallery">' + l.slice(5).split('|').map(rawQ => {
+          const q = rawQ.trim();
+          const hit = imgMap && imgMap[q];
+          const searchUrl = `https://commons.wikimedia.org/w/index.php?search=${encodeURIComponent(q)}&title=Special:MediaSearch&type=image`;
+          if (hit && hit.img) {
+            return `<figure class="ency-img-card"><a href="${esc(hit.page || searchUrl)}" target="_blank" rel="noopener"><img src="${esc(hit.img)}" alt="${esc(q)}" loading="lazy" referrerpolicy="no-referrer"></a><figcaption>${esc(q)}</figcaption></figure>`;
+          }
+          return `<a class="ency-ref" target="_blank" rel="noopener" href="${esc(searchUrl)}">▧ ${esc(q)}<small>بحث في ويكيميديا كومنز — يحتاج الإنترنت</small></a>`;
+        }).join('') + '</div>';
       }
       if (l.startsWith('@جدول:')) {
         return '<table>' + l.slice(6).split(';').map((r, i) =>
@@ -236,11 +242,12 @@
     wrap.className = 'ency-wrap';
     let html = `<div class="ency-card ency-notice">أرشيف الدراسة التاريخية (<span dir="ltr">Repertory of Arts and Manufactures — 1794</span>). روابط الصور هي مراجع بحث عن الموضوعات البصرية الواردة في الردود، وليست نسخًا من الصور الأصلية. المخططات المضمنة رسوم حديثة توضيحية.</div>`;
     html += `<div class="ency-toolbar"><input type="search" class="ency-search" placeholder="بحث داخل الموسوعة" aria-label="بحث داخل الموسوعة"><button type="button" class="ency-fold">طي / توسيع</button></div>`;
+    const imgMap = data.imgMap || {};
     html += `<h2 class="ency-title">${esc(data.title || '')}</h2>`;
-    html += renderEncyLines(data.intro || '');
+    html += renderEncyLines(data.intro || '', imgMap);
     (data.sections || []).forEach(([title, body], j) => {
       const label = `${String(j + 1).padStart(2, '0')} ـ ${title}`;
-      html += `<details class="ency-section" open><summary>${esc(label)}</summary><div class="ency-body">${renderEncyLines(body)}</div></details>`;
+      html += `<details class="ency-section" open><summary>${esc(label)}</summary><div class="ency-body">${renderEncyLines(body, imgMap)}</div></details>`;
     });
     const numStr = `00${idx + 1}`;
     const sectorsHtml = idx
