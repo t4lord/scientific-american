@@ -254,7 +254,7 @@ function updateAdminButton() {
   if (el('admin-tools')) {
     el('admin-tools').hidden = !active;
   }
-  document.querySelectorAll('a[href="scientific-american.html"]').forEach(a => {
+  document.querySelectorAll('a[href="scientific-american.html"], a[href="repertory.html"]').forEach(a => {
     a.hidden = !active;
   });
   if (el('admin-edit-btn')) {
