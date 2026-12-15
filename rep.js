@@ -122,7 +122,7 @@ function fitText() {
     const sheetW = byId('sheet').clientWidth;
     if (!sheetW) return;
     for (const region of byId('regions').children) {
-      let low = 0.5, high = Math.min(3.5, region.clientHeight / sheetW * 100);
+      let low = 0.5, high = Math.min(2.25, region.clientHeight / sheetW * 100);
       for (let i = 0; i < 9; i++) {
         const mid = (low + high) / 2;
         region.style.fontSize = mid + 'cqw';
