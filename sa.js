@@ -228,9 +228,21 @@ function render() {
   byId('transcript').href = wsBase + (index + 1);
   const container = byId('regions');
   container.replaceChildren();
-  for (const row of currentRows.filter(r => r.page === index + 1)) {
+  const pageRows = currentRows.filter(r => r.page === index + 1);
+  const articleTotals = {};
+  for (const r of pageRows) {
+    articleTotals[r.article] = (articleTotals[r.article] || 0) + 1;
+  }
+  const articleSeen = {};
+  const setLinked = (art, on) => {
+    for (const el of container.children) {
+      if (el.dataset.article === art) el.classList.toggle('is-linked', on);
+    }
+  };
+  for (const row of pageRows) {
     const button = document.createElement('button');
     button.className = 'region';
+    button.dataset.article = row.article;
     const [x, y, right, bottom] = row.rect;
     Object.assign(button.style, {
       left: x / 604 * 100 + '%',
@@ -239,13 +251,25 @@ function render() {
       height: (bottom - y) / 826 * 100 + '%'
     });
     const text = document.createElement('span');
+    const totalParts = articleTotals[row.article];
+    if (totalParts > 1) {
+      articleSeen[row.article] = (articleSeen[row.article] || 0) + 1;
+      const badge = document.createElement('em');
+      badge.className = 'part-num';
+      badge.textContent = `${arabic.format(articleSeen[row.article])}/${arabic.format(totalParts)}`;
+      text.append(badge);
+      button.onmouseenter = () => setLinked(row.article, true);
+      button.onmouseleave = () => setLinked(row.article, false);
+      button.onfocus = () => setLinked(row.article, true);
+      button.onblur = () => setLinked(row.article, false);
+    }
     const firstBreak = row.ar.search(/\n| — /);
     if (firstBreak > 0 && firstBreak < 70) {
       const heading = document.createElement('strong');
       heading.textContent = row.ar.slice(0, firstBreak);
       text.append(heading, document.createTextNode(row.ar.slice(firstBreak)));
     } else {
-      text.textContent = row.ar;
+      text.append(document.createTextNode(row.ar));
     }
     button.append(text);
     button.setAttribute('aria-label', 'قراءة ' + row.ar.slice(0, 70));
