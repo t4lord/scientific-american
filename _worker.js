@@ -994,6 +994,17 @@ export default {
       return json({ ok: true, issue, rows });
     }
 
+    if (/^\/mechanics\/projects\/[^/]+\/index\.wasm$/i.test(url.pathname) && request.method === 'GET') {
+      if (!env.MEDIA) return new Response('Not found', { status: 404 });
+      const obj = await env.MEDIA.get('mechanics/index.wasm');
+      if (!obj) return new Response('Not found', { status: 404 });
+      const headers = new Headers();
+      obj.writeHttpMetadata(headers);
+      headers.set('Content-Type', 'application/wasm');
+      headers.set('Cache-Control', 'public, max-age=31536000, immutable');
+      return new Response(obj.body, { headers });
+    }
+
     if (url.pathname.startsWith('/archive/rep/') && request.method === 'GET') {
       if (/^\/archive\/rep\/\d+\/ency_[^/]+\.(webp|svg|png|jpe?g)$/i.test(url.pathname)) {
         return env.ASSETS.fetch(request);

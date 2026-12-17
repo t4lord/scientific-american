@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>تاريخ الميكانيكا 3D — مختبر المشاريع الفيزيائية | وَرَق</title>
+  <link rel="icon" href="/icon.svg" />
+  <style>
+    :root {
+      --bg: #0f141c;
+      --sidebar-bg: #161d28;
+      --card-bg: #1b2432;
+      --border: #283344;
+      --accent: #f4c44e;
+      --accent-soft: rgba(244, 196, 78, 0.14);
+      --text: #eef2f7;
+      --muted: #9aa7b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Tahoma", "Geeza Pro", "Segoe UI", Arial, sans-serif;
+    }
+    .app { display: flex; height: 100vh; width: 100vw; }
+    .sidebar {
+      width: 300px;
+      min-width: 300px;
+      background: var(--sidebar-bg);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      transition: width 0.25s ease, min-width 0.25s ease;
+      overflow: hidden;
+      z-index: 30;
+    }
+    .sidebar.collapsed { width: 0; min-width: 0; border-left: none; }
+    .sidebar-header {
+      padding: 16px 16px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sidebar-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .home-link {
+      font-size: 12px;
+      color: var(--muted);
+      text-decoration: none;
+      border: 1px solid var(--border);
+      padding: 3px 9px;
+      border-radius: 6px;
+    }
+    .home-link:hover { color: var(--accent); border-color: var(--accent); }
+    .sidebar-header h1 { font-size: 17px; color: var(--accent); }
+    .sidebar-header p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .project-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .project-btn {
+      width: 100%;
+      text-align: right;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-family: inherit;
+    }
+    .project-btn:hover { border-color: var(--accent); background: #202b3c; }
+    .project-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: inset 3px 0 0 var(--accent);
+    }
+    .project-btn .title { font-size: 13.5px; font-weight: bold; }
+    .project-btn .desc { font-size: 11.5px; color: var(--muted); }
+    .sidebar-footer {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
+    .topbar {
+      height: 52px;
+      background: var(--sidebar-bg);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      gap: 8px;
+      flex-wrap: nowrap;
+    }
+    .topbar-actions, .seq-nav { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .seq-counter { font-size: 12px; color: var(--muted); min-width: 34px; text-align: center; }
+    .toggle-btn {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 12.5px;
+      white-space: nowrap;
+    }
+    .toggle-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+    .toggle-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .toggle-btn.accent {
+      border-color: rgba(244, 196, 78, 0.5);
+      background: rgba(244, 196, 78, 0.12);
+      color: var(--accent);
+    }
+    .current-title {
+      font-size: 14px;
+      font-weight: bold;
+      color: var(--accent);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: center;
+      flex: 1;
+    }
+    .stage { flex: 1; position: relative; background: #000; }
+    iframe { width: 100%; height: 100%; border: none; display: block; background: #0f141c; }
+    .history-overlay {
+      position: absolute;
+      inset: 14px;
+      background: rgba(16, 22, 32, 0.95);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(244, 196, 78, 0.35);
+      border-radius: 14px;
+      padding: 20px 22px;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      z-index: 20;
+      overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+    }
+    .history-overlay.visible { display: flex; }
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      gap: 10px;
+    }
+    .history-head h2 { font-size: 16px; color: var(--accent); }
+    .history-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+    .history-item {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+    }
+    .history-item .label { font-size: 11px; color: var(--accent); font-weight: bold; margin-bottom: 4px; }
+    .history-item .val { font-size: 12.5px; color: var(--text); line-height: 1.55; }
+    .history-foot { display: flex; justify-content: flex-end; gap: 8px; }
+    @media (max-width: 720px) {
+      .sidebar { position: fixed; top: 0; bottom: 0; right: 0; }
+      .current-title { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-top-row">
+          <h1>تاريخ الميكانيكا 3D</h1>
+          <a href="/index.html" class="home-link">← وَرَق</a>
+        </div>
+        <p>المشاريع المتسلسلة (00 – 04): الآلات البسيطة والأساسيات</p>
+      </div>
+      <nav class="project-list" id="projectList"></nav>
+      <div class="sidebar-footer">
+        5 تجارب تفاعلية ثلاثية الأبعاد (Godot WebGL) — متسلسلة من 00 إلى 04، تدعم الماوس واللمس.
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-actions">
+          <button class="toggle-btn" id="toggleSidebarBtn">☰ القائمة</button>
+          <button class="toggle-btn accent" id="toggleHistoryBtn">نبذة تاريخية</button>
+        </div>
+        <div class="current-title" id="currentTitle">...</div>
+        <div class="seq-nav">
+          <button class="toggle-btn" id="prevProjBtn">→ السابق</button>
+          <span class="seq-counter" id="seqCounter">١ / ٥</span>
+          <button class="toggle-btn" id="nextProjBtn">التالي ←</button>
+          <button class="toggle-btn" id="reloadBtn" title="إعادة تحميل">↻</button>
+        </div>
+      </header>
+      <div class="stage">
+        <section class="history-overlay" id="historyCard">
+          <div class="history-head">
+            <h2 id="histTitle">مقدمة تاريخية</h2>
+            <button class="toggle-btn" id="closeHistoryBtn">✕ إغلاق</button>
+          </div>
+          <div class="history-grid">
+            <div class="history-item">
+              <div class="label">المخترع / الحضارة</div>
+              <div class="val" id="histInventor"></div>
+            </div>
+            <div class="history-item">
+              <div class="label">التاريخ</div>
+              <div class="val" id="histDate"></div>
+            </div>
+            <div class="history-item">
+              <div class="label">الاستخدامات في وقتها</div>
+              <div class="val" id="histPast"></div>
+            </div>
+            <div class="history-item">
+              <div class="label">الاستخدامات لاحقاً وفي عصرنا</div>
+              <div class="val" id="histFuture"></div>
+            </div>
+          </div>
+          <div class="history-foot">
+            <button class="toggle-btn accent" id="startExpBtn">ابدأ التجربة التفاعلية 3D</button>
+          </div>
+        </section>
+        <iframe id="projectFrame" title="مشروع فيزيائي 3D" allowfullscreen></iframe>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    const PROJECTS = [
+      {
+        id: "00_foundations",
+        title: "00 ـ الأساسيات (Foundations)",
+        desc: "القوة والحركة والكتلة والاحتكاك",
+        url: "/mechanics/projects/00_foundations/index.html",
+        history: {
+          inventor: "أرسطو ثم غاليليو غاليلي وإسحاق نيوتن",
+          date: "من الفلسفة الطبيعية القديمة إلى قوانين الحركة (1687م)",
+          past: "تفسير حركة الأجسام والسقوط الحر ومقاومة الدفع والسحب في الميكانيكا الأولى.",
+          future: "الأساس الفيزيائي لجميع الآلات والمركبات والهندسة الميكانيكية الحديثة."
+        }
+      },
+      {
+        id: "01_lever",
+        title: "01 ـ الرافعة (Lever)",
+        desc: "القوة والعزم ونقطة الارتكاز",
+        url: "/mechanics/projects/01_lever/index.html",
+        history: {
+          inventor: "أرخميدس (صاغ قانونها العلمي) والحضارات القديمة كالمصريين",
+          date: "نحو 260 قبل الميلاد (وقبل ذلك عملياً منذ 3000 ق.م)",
+          past: "تحريك الصخور الضخمة في البناء ورفع المياه من الأنهار باستخدام الشادوف.",
+          future: "المقص، الكماشة، العتلة، عربة اليد، وأرجوحة التوازن وأذرع الرافعات."
+        }
+      },
+      {
+        id: "02_wheel_axle",
+        title: "02 ـ العجلة والمحور (Wheel & Axle)",
+        desc: "الحركة الدورانية والاحتكاك",
+        url: "/mechanics/projects/02_wheel_axle/index.html",
+        history: {
+          inventor: "حضارة بلاد الرافدين (السومريون)",
+          date: "نحو 3500 قبل الميلاد",
+          past: "صناعة الفخار أولاً ثم تركيبها على العربات لنقل المحاصيل والأحجار الثقيلة.",
+          future: "عجلات السيارات والقطارات والدراجات، مقبض الباب، ومفك البراغي."
+        }
+      },
+      {
+        id: "03_pulley",
+        title: "03 ـ البكرة (Pulley)",
+        desc: "رفع الأوزان ومضاعفة القوة",
+        url: "/mechanics/projects/03_pulley/index.html",
+        history: {
+          inventor: "الآشوريون، ثم طوّر أرخميدس نظام البكرات المركّب",
+          date: "نحو 1500 ق.م (ونظام البكرات نحو 250 ق.م)",
+          past: "رفع دلاء الماء من الآبار ورفع أشرعة السفن والحجارة في المعابد والموانئ.",
+          future: "رافعات الأبراج الضخمة، المصاعد، أجهزة الأثقال، وساريات الأعلام."
+        }
+      },
+      {
+        id: "04_inclined_plane",
+        title: "04 ـ السطح المائل (Inclined Plane)",
+        desc: "الجاذبية وتوزيع القوة",
+        url: "/mechanics/projects/04_inclined_plane/index.html",
+        history: {
+          inventor: "المصريون القدماء وبناة الحضارات الأولى",
+          date: "نحو 2600 قبل الميلاد (عصر بناء الأهرامات)",
+          past: "سحب الكتل الحجرية العملاقة على زلاجات خشبية فوق منحدرات طينية مبللة لبناء الأهرامات.",
+          future: "منحدرات الكراسي المتحركة، طرق الجبال المتعرجة، جسور تحميل الشاحنات، ومزالق الحدائق."
+        }
+      }
+    ];
+
+    const listEl = document.getElementById("projectList");
+    const frameEl = document.getElementById("projectFrame");
+    const titleEl = document.getElementById("currentTitle");
+    const sidebarEl = document.getElementById("sidebar");
+    const toggleBtn = document.getElementById("toggleSidebarBtn");
+    const reloadBtn = document.getElementById("reloadBtn");
+    const prevBtn = document.getElementById("prevProjBtn");
+    const nextBtn = document.getElementById("nextProjBtn");
+    const seqCounter = document.getElementById("seqCounter");
+    const historyCard = document.getElementById("historyCard");
+    const toggleHistoryBtn = document.getElementById("toggleHistoryBtn");
+    const closeHistoryBtn = document.getElementById("closeHistoryBtn");
+    const startExpBtn = document.getElementById("startExpBtn");
+    const histTitle = document.getElementById("histTitle");
+    const histInventor = document.getElementById("histInventor");
+    const histDate = document.getElementById("histDate");
+    const histPast = document.getElementById("histPast");
+    const histFuture = document.getElementById("histFuture");
+    const arabic = new Intl.NumberFormat("ar-SA");
+
+    let activeIndex = 0;
+
+    function updateHistoryCard(proj) {
+      histTitle.textContent = "المقدمة التاريخية: " + proj.title;
+      histInventor.textContent = proj.history.inventor;
+      histDate.textContent = proj.history.date;
+      histPast.textContent = proj.history.past;
+      histFuture.textContent = proj.history.future;
+    }
+
+    function selectIndex(idx, showHistory = false) {
+      if (idx < 0 || idx >= PROJECTS.length) return;
+      activeIndex = idx;
+      const proj = PROJECTS[idx];
+      titleEl.textContent = proj.title;
+      frameEl.src = proj.url;
+      updateHistoryCard(proj);
+      historyCard.classList.toggle("visible", !!showHistory);
+      prevBtn.disabled = idx === 0;
+      nextBtn.disabled = idx === PROJECTS.length - 1;
+      seqCounter.textContent = arabic.format(idx + 1) + " / " + arabic.format(PROJECTS.length);
+      document.querySelectorAll(".project-btn").forEach((btn, i) => {
+        btn.classList.toggle("active", i === idx);
+      });
+      try {
+        localStorage.setItem("waraq_mechanics_proj", proj.id);
+        const u = new URL(location.href);
+        u.searchParams.set("p", proj.id);
+        history.replaceState(null, "", u);
+      } catch {}
+      if (window.innerWidth < 820) sidebarEl.classList.add("collapsed");
+    }
+
+    PROJECTS.forEach((proj, idx) => {
+      const btn = document.createElement("button");
+      btn.className = "project-btn";
+      btn.dataset.id = proj.id;
+      btn.innerHTML = `<span class="title">${proj.title}</span><span class="desc">${proj.desc}</span>`;
+      btn.addEventListener("click", () => selectIndex(idx, false));
+      listEl.appendChild(btn);
+    });
+
+    prevBtn.addEventListener("click", () => selectIndex(activeIndex - 1, false));
+    nextBtn.addEventListener("click", () => selectIndex(activeIndex + 1, false));
+    toggleBtn.addEventListener("click", () => sidebarEl.classList.toggle("collapsed"));
+    toggleHistoryBtn.addEventListener("click", () => historyCard.classList.toggle("visible"));
+    closeHistoryBtn.addEventListener("click", () => historyCard.classList.remove("visible"));
+    startExpBtn.addEventListener("click", () => historyCard.classList.remove("visible"));
+    reloadBtn.addEventListener("click", () => { if (frameEl.src) frameEl.src = frameEl.src; });
+
+    let startIdx = 0;
+    try {
+      const wanted = new URLSearchParams(location.search).get("p") || localStorage.getItem("waraq_mechanics_proj");
+      const found = PROJECTS.findIndex(p => p.id === wanted);
+      if (found >= 0) startIdx = found;
+    } catch {}
+    selectIndex(startIdx, true);
+  </script>
+</body>
+</html>
