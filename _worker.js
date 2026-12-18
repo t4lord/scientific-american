@@ -994,7 +994,7 @@ export default {
       return json({ ok: true, issue, rows });
     }
 
-    if (/^\/mechanics\/projects\/[^/]+\/index\.wasm$/i.test(url.pathname) && request.method === 'GET') {
+    if (/^\/(mechanics|electricity)\/projects\/[^/]+\/index\.wasm$/i.test(url.pathname) && request.method === 'GET') {
       if (!env.MEDIA) return new Response('Not found', { status: 404 });
       const obj = await env.MEDIA.get('mechanics/index.wasm');
       if (!obj) return new Response('Not found', { status: 404 });

@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>علوم — المختبرات والتجارب التفاعلية</title>
+  <link rel="icon" href="/icon.svg" />
+  <style>
+    :root {
+      --bg: #0f141c;
+      --surface: #161d28;
+      --card: #1b2432;
+      --border: #283344;
+      --accent: #f4c44e;
+      --accent2: #58c4b8;
+      --text: #eef2f7;
+      --muted: #9aa7b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top right, #192436 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: "Tahoma", "Geeza Pro", "Segoe UI", Arial, sans-serif;
+      line-height: 1.7;
+    }
+    header {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 24px 20px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: rgba(244, 196, 78, 0.14);
+      border: 1px solid rgba(244, 196, 78, 0.4);
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+    }
+    .brand h1 { font-size: 1.75rem; color: var(--accent); line-height: 1.2; }
+    .brand p { font-size: 0.9rem; color: var(--muted); }
+    .back-btn {
+      color: var(--text);
+      text-decoration: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      transition: border-color 0.15s, color 0.15s;
+    }
+    .back-btn:hover { border-color: var(--accent); color: var(--accent); }
+    main {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 20px 20px 60px;
+    }
+    .intro {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 22px;
+      margin-bottom: 24px;
+      color: var(--muted);
+      font-size: 0.96rem;
+    }
+    .intro strong { color: var(--text); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+    }
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .card-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 12px;
+      background: rgba(244, 196, 78, 0.12);
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+    }
+    .card.teal .card-icon { background: rgba(88, 196, 184, 0.14); }
+    .tag {
+      font-size: 0.78rem;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--accent);
+    }
+    .card.teal .tag { color: var(--accent2); }
+    .card h2 { font-size: 1.2rem; color: var(--text); }
+    .card p { font-size: 0.92rem; color: var(--muted); flex: 1; }
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 0.88rem;
+      color: var(--accent);
+      font-weight: bold;
+    }
+    .card.teal .card-foot { color: var(--accent2); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-badge">🔬</div>
+      <div>
+        <h1>علوم</h1>
+        <p>المختبرات التفاعلية والتجارب العملية</p>
+      </div>
+    </div>
+    <a class="back-btn" href="/index.html">← العودة إلى وَرَق</a>
+  </header>
+
+  <main>
+    <div class="intro">
+      <strong>مختبرات وتجارب العلوم التفاعلية:</strong> اختر المختبر ثلاثي الأبعاد أو دليل التجارب المنزلية لبدء الاستكشاف والتطبيق العملي.
+    </div>
+
+    <div class="grid">
+      <a class="card" href="/mechanics/">
+        <div class="card-top">
+          <div class="card-icon">⚙️</div>
+          <span class="tag">مشاريع 3D (00 – 04)</span>
+        </div>
+        <h2>تاريخ الميكانيكا 3D</h2>
+        <p>خمس تجارب تفاعلية متسلسلة ثلاثية الأبعاد: الأساسيات، الرافعة، العجلة والمحور، البكرة، والسطح المائل، مع نبذة تاريخية لكل آلة.</p>
+        <div class="card-foot"><span>افتح المختبر</span><span>←</span></div>
+      </a>
+
+      <a class="card" href="/electricity/">
+        <div class="card-top">
+          <div class="card-icon">⚡</div>
+          <span class="tag">١٧ درساً تفاعلياً 3D</span>
+        </div>
+        <h2>مختبر الكهرباء والإلكترونيات</h2>
+        <p>مختبر ثلاثي الأبعاد لمبادئ الكهرباء والإلكترونيات: الدائرة المغلقة، قانون أوم، التوالي والتوازي، الصمام الثنائي والمضيء، المكثّف، والترانزستور.</p>
+        <div class="card-foot"><span>افتح المختبر</span><span>←</span></div>
+      </a>
+
+      <a class="card teal" href="/science/home-mechanics.html">
+        <div class="card-top">
+          <div class="card-icon">🧪</div>
+          <span class="tag">١١ تجربة عملية</span>
+        </div>
+        <h2>مختبر البيت • أساسيات الميكانيكا</h2>
+        <p>دليل تجارب عملية بأدوات المنزل والمكتب في الحركة والجاذبية والاحتكاك وتوازن القوى والشغل والطاقة، مع تحدّي سالم وسجل تجارب قابل للتنزيل.</p>
+        <div class="card-foot"><span>ابدأ التجارب</span><span>←</span></div>
+      </a>
+    </div>
+  </main>
+</body>
+</html>

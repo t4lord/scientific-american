@@ -1,0 +1,15 @@
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel=icon href=projects/lab/index.icon.png><title>مختبر الكهرباء والإلكترونيات</title>
+<style>
+*{box-sizing:border-box}body{margin:0;display:flex;height:100dvh;background:#161d32;color:white;font:16px Tahoma,Arial}aside{width:258px;overflow:auto;padding:16px;background:#1d2641}h2{font-size:19px;margin:9px 0 20px}h3{font-size:15px;color:#ffbb82}button{cursor:pointer;border:0;font:inherit;color:inherit;background:#303d60;padding:9px 12px;border-radius:8px}aside button{width:100%;text-align:right;margin:3px 0}button:hover,.active{background:#445bb0}main{flex:1;min-width:0;display:flex;flex-direction:column}header{display:flex;align-items:center;gap:14px;padding:9px}iframe{border:0;width:100%;flex:1;background:#eff3fa}header button:last-child{margin-right:auto}@media(max-width:950px){aside{position:absolute;top:55px;bottom:0;z-index:2}header{font-size:14px}}
+</style><aside id="nav"><h2>مختبر الكهرباء والإلكترونيات</h2></aside><main><header><button onclick="nav.hidden=!nav.hidden">☰ الدروس</button>مختبر ثلاثي الأبعاد<a href="/science/" style="color:#ffbb82;text-decoration:none;border:1px solid #445bb0;padding:6px 12px;border-radius:8px;font-size:14px">← علوم</a><button onclick="lab.requestFullscreen()">ملء الشاشة</button></header><iframe id="lab" title="المختبر" allowfullscreen src="projects/lab/index.html#1"></iframe></main>
+<script>
+const names=["الدائرة المغلقة", "الموصل والعازل", "شدة التيار", "فرق الجهد", "المقاومة", "قانون أوم", "التوالي", "التوازي", "تقسيم الجهد", "القدرة", "الطاقة والزمن", "أجهزة القياس", "الصمام الثنائي", "الصمام المضيء", "المكثّف", "الترانزستور كمفتاح"];
+const small=()=>innerWidth<=950;
+nav.hidden=small();
+for(let i of [1,2,3,4,5,6,7,8,9,10,11,12,17,13,14,15,16]){
+if(i===1||i===13||i===17)nav.insertAdjacentHTML('beforeend','<h3>'+({1:'مبادئ الكهرباء',13:'مدخل إلى الإلكترونيات',17:'مراجعة الكهرباء'})[i]+'</h3>');
+let btn=document.createElement('button');
+btn.textContent=i===17?'المراجعة الشاملة':i.toLocaleString('ar-EG')+'  ·  '+names[i-1];
+btn.onclick=()=>{lab.contentWindow.location.replace(new URL('projects/lab/index.html#'+i+'-'+Date.now(),location.href));if(small())nav.hidden=true;lab.focus()};
+nav.append(btn)}
+</script></html>
