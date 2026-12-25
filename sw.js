@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'waraq-shell-v58';
+const CACHE_NAME = 'waraq-shell-v59';
 const APP_SHELL = [
   './',
   './index.html',
@@ -59,7 +59,7 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  if (url.pathname.startsWith('/api/')) return;
+  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/mechanics/') || url.pathname.startsWith('/electricity/')) return;
 
   event.respondWith(
     fetch(req)

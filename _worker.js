@@ -994,15 +994,18 @@ export default {
       return json({ ok: true, issue, rows });
     }
 
-    if (/^\/(mechanics|electricity)\/projects\/[^/]+\/index\.wasm$/i.test(url.pathname) && request.method === 'GET') {
+    if (/^\/(mechanics|electricity)\/projects\/[^/]+\/index\.wasm$/i.test(url.pathname) && (request.method === 'GET' || request.method === 'HEAD')) {
       if (!env.MEDIA) return new Response('Not found', { status: 404 });
-      const obj = await env.MEDIA.get('mechanics/index.wasm');
+      const obj = request.method === 'HEAD'
+        ? await env.MEDIA.head('mechanics/index.wasm')
+        : await env.MEDIA.get('mechanics/index.wasm');
       if (!obj) return new Response('Not found', { status: 404 });
       const headers = new Headers();
       obj.writeHttpMetadata(headers);
       headers.set('Content-Type', 'application/wasm');
+      if (typeof obj.size === 'number') headers.set('Content-Length', String(obj.size));
       headers.set('Cache-Control', 'public, max-age=31536000, immutable');
-      return new Response(obj.body, { headers });
+      return new Response(request.method === 'HEAD' ? null : obj.body, { headers });
     }
 
     if (url.pathname.startsWith('/archive/rep/') && request.method === 'GET') {
