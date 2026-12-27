@@ -849,17 +849,41 @@ document.addEventListener('keydown', event => {
 
 new ResizeObserver(frame).observe(viewport);
 
-const TIMELINE = [
-  { pub: 'qafilah', issue: 1, title: 'القافلة · المجلد ١ · العدد ١ (١٣٧٣هـ)', href: 'index.html?issue=1' },
-  { pub: 'qafilah', issue: 2, title: 'القافلة · المجلد ١ · العدد ٢ (١٣٧٣هـ)', href: 'index.html?issue=2' },
-  { pub: 'qafilah', issue: 3, title: 'القافلة · المجلد ١ · العدد ٣ (١٣٧٣هـ)', href: 'index.html?issue=3' },
-  { pub: 'qafilah', issue: 4, title: 'القافلة · المجلد ١ · العدد ٥ (١٣٧٣هـ)', href: 'index.html?issue=4' },
-  { pub: 'qafilah', issue: 5, title: 'القافلة · المجلد ١ · العدد ٦ (١٣٧٣هـ)', href: 'index.html?issue=5' },
+const STATIC_TAIL_TIMELINE = [
   { pub: 'manhal', issue: 1, title: 'المنهل · المجلد ٢٦ · الجزء ١ (١٣٨٥هـ)', href: 'manhal.html' },
   { pub: 'darah', issue: 1, title: 'الدارة · السنة الأولى · العدد ١ (١٣٩٥هـ)', href: 'darah.html' },
   { pub: 'uloom', issue: 1, title: 'العلوم والتقنية · السنة الأولى · العدد ١ (١٤٠٨هـ)', href: 'uloom.html' },
   { pub: 'faisalsci', issue: 1, title: 'الفيصل العلمية · العدد ١ (١٤٢٤هـ)', href: 'faisalsci.html' }
 ];
+
+let TIMELINE = [
+  { pub: 'qafilah', issue: 1, title: 'القافلة · المجلد ١ · العدد ١ (١٣٧٣هـ)', href: 'index.html?issue=1' },
+  { pub: 'qafilah', issue: 2, title: 'القافلة · المجلد ١ · العدد ٢ (١٣٧٣هـ)', href: 'index.html?issue=2' },
+  { pub: 'qafilah', issue: 3, title: 'القافلة · المجلد ١ · العدد ٣ (١٣٧٣هـ)', href: 'index.html?issue=3' },
+  { pub: 'qafilah', issue: 4, title: 'القافلة · المجلد ١ · العدد ٥ (١٣٧٣هـ)', href: 'index.html?issue=4' },
+  { pub: 'qafilah', issue: 5, title: 'القافلة · المجلد ١ · العدد ٦ (١٣٧٣هـ)', href: 'index.html?issue=5' },
+  { pub: 'qafilah', issue: 6, title: 'القافلة · المجلد ١ · العدد ٧ (١٣٧٣هـ)', href: 'index.html?issue=6' },
+  ...STATIC_TAIL_TIMELINE
+];
+
+async function syncTimelineFromQafilahIndex() {
+  try {
+    const res = await fetch(`archive/qafilah/index.json?_t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && Array.isArray(data.issues) && data.issues.length) {
+      TIMELINE = [
+        ...data.issues.map(it => ({
+          pub: 'qafilah',
+          issue: Number(it.issue),
+          title: `القافلة · ${it.label || ('العدد ' + it.issue)}`,
+          href: `index.html?issue=${it.issue}`
+        })),
+        ...STATIC_TAIL_TIMELINE
+      ];
+    }
+  } catch {}
+}
 
 function progressKey(pub, issueNum) {
   return pub + ':' + issueNum;
@@ -1770,10 +1794,10 @@ window.addEventListener('focus', () => {
   }
 });
 
-initUserBar().then(() => {
+Promise.all([initUserBar(), syncTimelineFromQafilahIndex()]).then(() => {
   ensureApprovalPolling();
+  selectPublication();
 });
-selectPublication();
 
 if (new URLSearchParams(location.search).get('admin') === '1' && !isAdmin()) {
   setTimeout(() => {
