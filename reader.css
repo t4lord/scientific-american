@@ -130,8 +130,16 @@ body {
   flex-wrap: wrap;
 }
 
+#year-select,
 #issue-select {
   font: inherit;
+}
+
+.issue-selectors {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 .user-bar {
@@ -658,6 +666,8 @@ body {
   border-radius: 6px;
   font-size: 0.9rem;
 }
+#year-select,
+#issue-select {
   font-size: 0.82rem;
   background: rgba(255, 255, 255, 0.12);
   color: #ffe4a9;
@@ -668,9 +678,21 @@ body {
   cursor: pointer;
 }
 
+#year-select option,
 #issue-select option {
   background: #132b2a;
   color: white;
+}
+
+#issue-select.is-completed {
+  background: #1c4a30;
+  color: #b7f5c8;
+  border-color: #38b87c;
+}
+
+#issue-select option.is-completed {
+  background: #1c4a30;
+  color: #b7f5c8;
 }
 
 .pub-meta h1,
@@ -1104,6 +1126,7 @@ button:disabled {
   #edition {
     display: none;
   }
+  #year-select,
   #issue-select {
     font-size: 0.78rem;
     padding: 3px 6px;

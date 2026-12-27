@@ -470,6 +470,7 @@ async function selectPublication() {
   const mainEl = document.querySelector('main');
   const indexUrl = mainEl.dataset.index;
   const issueSelect = el('issue-select');
+  const yearSelect = el('year-select');
 
   if (indexUrl && issueSelect) {
     try {
@@ -477,20 +478,67 @@ async function selectPublication() {
       if (!res.ok) throw Error();
       const idx = await res.json();
       const list = idx.issues || [];
-      issueSelect.replaceChildren();
       const pub = mainEl.dataset.publication || 'qafilah';
+
+      const getIssueYear = item => {
+        const m = (item.date || '').match(/[\d٠-٩]+هـ/) || (item.label || '').match(/\(([^)]+)\)/);
+        return m ? (m[1] || m[0]) : '١٣٧٣هـ';
+      };
+      const getIssueShortLabel = item => {
+        const base = item.label || ('العدد ' + numbers.format(item.issue) + (item.date ? ' · ' + item.date : ''));
+        if (!yearSelect) return base;
+        const year = getIssueYear(item);
+        const esc = year.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        return base
+          .replace(new RegExp('\\s*\\(' + esc + '\\)'), '')
+          .replace(new RegExp('\\s*' + esc), '')
+          .trim() || base;
+      };
+
+      const years = [];
       for (const item of list) {
-        issueSelect.add(
-          new Option(item.label || ('العدد ' + numbers.format(item.issue) + ' · ' + item.date), String(item.issue))
-        );
+        const y = getIssueYear(item);
+        if (!years.includes(y)) years.push(y);
       }
+      if (yearSelect) {
+        yearSelect.replaceChildren();
+        for (const y of years) {
+          yearSelect.add(new Option(y, y));
+        }
+        yearSelect.hidden = false;
+      }
+
+      const populateIssues = year => {
+        issueSelect.replaceChildren();
+        const filtered = yearSelect ? list.filter(item => getIssueYear(item) === year) : list;
+        for (const item of filtered) {
+          const opt = new Option(getIssueShortLabel(item), String(item.issue));
+          opt.dataset.baseLabel = opt.textContent;
+          issueSelect.add(opt);
+        }
+      };
+
       issueSelect.hidden = false;
       const params = new URLSearchParams(location.search);
-      const requested = Number(params.get('issue')) || 1;
-      const initial = list.find(x => x.issue === requested) || list[0];
+      const requested = Number(params.get('issue'));
+      let initial = list[0];
+      if (requested) {
+        initial = list.find(x => x.issue === requested) || list[0];
+      } else {
+        const unlockedList = list.filter(x => getItemAccess(pub, x.issue).unlocked);
+        initial = unlockedList[unlockedList.length - 1] || list[0];
+      }
+
       const openByNum = num => {
         const item = list.find(x => x.issue === Number(num)) || list[0];
         if (!item) return;
+        const itemYear = getIssueYear(item);
+        if (yearSelect && yearSelect.value !== itemYear) {
+          yearSelect.value = itemYear;
+          populateIssues(itemYear);
+        } else if (!issueSelect.options.length) {
+          populateIssues(itemYear);
+        }
         issueSelect.value = String(item.issue);
         const nextParams = new URLSearchParams(location.search);
         nextParams.set('issue', String(item.issue));
@@ -502,8 +550,21 @@ async function selectPublication() {
           pub,
           item.issue
         );
+        refreshAccessIndicators();
       };
+
+      if (yearSelect) {
+        yearSelect.onchange = e => {
+          const selectedYear = e.target.value;
+          populateIssues(selectedYear);
+          const yearItems = list.filter(x => getIssueYear(x) === selectedYear);
+          const unlockedInYear = yearItems.filter(x => getItemAccess(pub, x.issue).unlocked);
+          const target = unlockedInYear[unlockedInYear.length - 1] || yearItems[0];
+          if (target) openByNum(target.issue);
+        };
+      }
       issueSelect.onchange = e => openByNum(e.target.value);
+      populateIssues(getIssueYear(initial));
       openByNum(initial.issue);
       return;
     } catch {
@@ -1058,9 +1119,12 @@ function refreshAccessIndicators() {
       if (!opt.dataset.baseLabel) opt.dataset.baseLabel = opt.textContent;
       const num = Number(opt.value);
       const acc = getItemAccess(currentPub, num);
-      const prefix = acc.completed ? '✓ ' : (acc.waiting ? '⏳ ' : (!acc.unlocked ? '🔒 ' : ''));
+      const prefix = acc.waiting ? '⏳ ' : (!acc.unlocked ? '🔒 ' : '');
       opt.textContent = prefix + opt.dataset.baseLabel;
+      opt.classList.toggle('is-completed', Boolean(acc.completed));
     }
+    const activeOpt = sel.options[sel.selectedIndex];
+    sel.classList.toggle('is-completed', Boolean(activeOpt && activeOpt.classList.contains('is-completed')));
   }
 }
 
