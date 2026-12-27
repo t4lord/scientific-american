@@ -1290,3 +1290,24 @@ button:disabled {
     animation: none;
   }
 }
+
+.admin-pub-tile[hidden] {
+  display: none !important;
+}
+
+.admin-expand-btn {
+  margin-top: 8px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #cfe0d6;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 8px;
+  padding: 5px 12px;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.admin-expand-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}

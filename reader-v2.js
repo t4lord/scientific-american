@@ -1419,24 +1419,37 @@ async function openAdminUsersProgress() {
 
     const PUB_LABELS = {
       qafilah: 'القافلة',
+      sa: 'العلوم الأمريكية',
+      rep: 'مخزن الفنون والصناعات',
       manhal: 'المنهل',
       darah: 'الدارة',
       uloom: 'العلوم والتقنية',
       faisalsci: 'الفيصل العلمية'
     };
-    const pubOrder = [];
-    const pubTotals = {};
-    for (const item of TIMELINE) {
-      if (!pubTotals[item.pub]) {
-        pubOrder.push(item.pub);
-        pubTotals[item.pub] = 0;
-      }
-      pubTotals[item.pub] += 1;
-    }
+    const pubOrder = ['qafilah', 'sa', 'rep', 'manhal', 'darah', 'uloom', 'faisalsci'];
+    const pubTotals = { qafilah: 5, sa: 1, rep: 1, manhal: 1, darah: 1, uloom: 1, faisalsci: 1 };
+    const countFetchers = [
+      fetch(`archive/qafilah/index.json?_t=${Date.now()}`).then(r => r.ok ? r.json() : null).then(d => {
+        if (d && Array.isArray(d.issues)) pubTotals.qafilah = d.issues.length;
+      }).catch(() => {}),
+      fetch(`/api/sa/index?_t=${Date.now()}`, { headers: adminHeaders() }).then(r => r.ok ? r.json() : null).then(d => {
+        if (d && d.ok && Array.isArray(d.issues)) pubTotals.sa = d.issues.length;
+      }).catch(() => {}),
+      fetch(`/api/rep/index?_t=${Date.now()}`, { headers: adminHeaders() }).then(r => r.ok ? r.json() : null).then(d => {
+        if (d && d.ok && Array.isArray(d.issues)) pubTotals.rep = d.issues.length;
+      }).catch(() => {}),
+      ...['manhal', 'darah', 'uloom', 'faisalsci'].map(p =>
+        fetch(`archive/${p}/index.json?_t=${Date.now()}`).then(r => r.ok ? r.json() : null).then(d => {
+          if (d && Array.isArray(d.issues)) pubTotals[p] = d.issues.length;
+        }).catch(() => {})
+      )
+    ];
+    await Promise.all(countFetchers);
+    const totalAll = pubOrder.reduce((sum, p) => sum + (pubTotals[p] || 0), 0);
 
     bodyEl.replaceChildren();
     for (const u of byUser.values()) {
-      const completedCount = u.items.filter(x => x.is_completed).length;
+      const completedCount = u.items.filter(x => x.is_completed && pubOrder.includes(x.pub)).length;
       const completedByPub = {};
       for (const it of u.items) {
         if (it.is_completed) {
@@ -1460,7 +1473,7 @@ async function openAdminUsersProgress() {
 
       const statSpan = document.createElement('span');
       statSpan.className = 'admin-total-stat';
-      statSpan.textContent = `${completedCount} / ${TIMELINE.length} مكتمل`;
+      statSpan.textContent = `${completedCount} / ${totalAll} مكتمل`;
       head.append(userInfo, statSpan);
       card.append(head);
 
@@ -1548,13 +1561,18 @@ async function openAdminUsersProgress() {
 
       const list = document.createElement('div');
       list.className = 'admin-pub-grid';
+      let zeroCount = 0;
       for (const pub of pubOrder) {
         const total = pubTotals[pub] || 0;
         const read = Math.min(total, completedByPub[pub] || 0);
         const pct = total ? Math.round((read / total) * 100) : 0;
 
         const tile = document.createElement('div');
-        tile.className = 'admin-pub-tile' + (total > 0 && read >= total ? ' done' : (read > 0 ? ' partial' : ''));
+        tile.className = 'admin-pub-tile' + (total > 0 && read >= total ? ' done' : (read > 0 ? ' partial' : ' is-unread'));
+        if (read === 0) {
+          tile.hidden = true;
+          zeroCount++;
+        }
 
         const pubName = document.createElement('span');
         pubName.className = 'admin-pub-name';
@@ -1575,6 +1593,22 @@ async function openAdminUsersProgress() {
         list.append(tile);
       }
       card.append(list);
+      if (zeroCount > 0) {
+        const expandBtn = document.createElement('button');
+        expandBtn.type = 'button';
+        expandBtn.className = 'admin-expand-btn';
+        let expanded = false;
+        const syncLabel = () => {
+          expandBtn.textContent = expanded ? '▴ إخفاء المجلات غير المقروءة' : `▾ عرض باقي المجلات (${zeroCount})`;
+        };
+        syncLabel();
+        expandBtn.onclick = () => {
+          expanded = !expanded;
+          list.querySelectorAll('.admin-pub-tile.is-unread').forEach(t => { t.hidden = !expanded; });
+          syncLabel();
+        };
+        card.append(expandBtn);
+      }
       bodyEl.append(card);
     }
   } catch {
