@@ -47,6 +47,12 @@
       "date": "ذو الحجة ١٣٧٣هـ",
       "label": "المجلد ١ · العدد ٩ (١٣٧٣هـ)",
       "file": "archive/qafilah/issue-008.json"
+    },
+    {
+      "issue": 9,
+      "date": "نهاية ١٣٧٣هـ (عدد خاص)",
+      "label": "المجلد ١ · العدد ١٠ — عدد خاص (١٣٧٣هـ)",
+      "file": "archive/qafilah/issue-009.json"
     }
   ]
 }
