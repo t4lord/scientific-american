@@ -474,7 +474,8 @@ async function selectPublication() {
 
   if (indexUrl && issueSelect) {
     try {
-      const res = await fetch(indexUrl);
+      const sep = indexUrl.includes('?') ? '&' : '?';
+      const res = await fetch(`${indexUrl}${sep}_t=${Date.now()}`, { cache: 'no-store' });
       if (!res.ok) throw Error();
       const idx = await res.json();
       const list = idx.issues || [];
