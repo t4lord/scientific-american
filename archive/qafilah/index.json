@@ -53,6 +53,12 @@
       "date": "نهاية ١٣٧٣هـ (عدد خاص)",
       "label": "المجلد ١ · العدد ١٠ — عدد خاص (١٣٧٣هـ)",
       "file": "archive/qafilah/issue-009.json"
+    },
+    {
+      "issue": 10,
+      "date": "المحرم - صفر ١٣٧٤هـ",
+      "label": "المجلد ٢ · العدد ١ (١٣٧٤هـ)",
+      "file": "archive/qafilah/issue-010.json"
     }
   ]
 }
