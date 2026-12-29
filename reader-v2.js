@@ -14,16 +14,57 @@ function resolveImageUrl(src) {
   return src;
 }
 
+const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+
+function getStoredAdminPin() {
+  try {
+    const lsPin = localStorage.getItem('waraq_admin_pin') || '';
+    const exp = Number(localStorage.getItem('waraq_admin_pin_exp') || '0');
+    if (lsPin && exp > Date.now()) return lsPin;
+    if (lsPin) {
+      localStorage.removeItem('waraq_admin_pin');
+      localStorage.removeItem('waraq_admin_pin_exp');
+      sessionStorage.removeItem('waraq_admin_pin');
+      return '';
+    }
+    const ssPin = sessionStorage.getItem('waraq_admin_pin') || '';
+    if (ssPin) {
+      setStoredAdminPin(ssPin);
+      return ssPin;
+    }
+  } catch {}
+  return '';
+}
+
+function setStoredAdminPin(pin) {
+  try {
+    if (!pin) return clearStoredAdminPin();
+    localStorage.setItem('waraq_admin_pin', pin);
+    localStorage.setItem('waraq_admin_pin_exp', String(Date.now() + ADMIN_SESSION_TTL_MS));
+    sessionStorage.setItem('waraq_admin_pin', pin);
+  } catch {}
+}
+
+function clearStoredAdminPin() {
+  try {
+    localStorage.removeItem('waraq_admin_pin');
+    localStorage.removeItem('waraq_admin_pin_exp');
+    sessionStorage.removeItem('waraq_admin_pin');
+  } catch {}
+}
+
 let issue = null;
 let current = 0;
 let currentPub = 'qafilah';
 let currentIssueNum = 1;
-let adminPin = sessionStorage.getItem('waraq_admin_pin') || '';
+let adminPin = getStoredAdminPin();
 let currentUser = localStorage.getItem('waraq_user') || '';
 let currentUserPin = localStorage.getItem('waraq_user_pin') || '';
 let currentUserRole = localStorage.getItem('waraq_user_role') || 'user';
 let currentUserApproved = localStorage.getItem('waraq_user_approved') === '1';
-if (currentUser && !/^\d{4}$/.test(currentUserPin)) {
+const IDLE_TIMEOUT_MS = 12 * 60 * 60 * 1000;
+const savedLastActivity = Number(localStorage.getItem('waraq_last_activity_at') || '0');
+if (currentUser && (!/^\d{4}$/.test(currentUserPin) || (savedLastActivity && Date.now() - savedLastActivity >= IDLE_TIMEOUT_MS))) {
   currentUser = '';
   currentUserPin = '';
   currentUserRole = 'user';
@@ -32,13 +73,16 @@ if (currentUser && !/^\d{4}$/.test(currentUserPin)) {
   localStorage.removeItem('waraq_user_pin');
   localStorage.removeItem('waraq_user_role');
   localStorage.removeItem('waraq_user_approved');
+  localStorage.removeItem('waraq_last_activity_at');
 }
 let userProgress = {};
 let saveProgressTimer = null;
 let allUsers = [];
-const IDLE_TIMEOUT_MS = 10 * 60 * 1000;
 let idleTimer = null;
-let lastActivityAt = Date.now();
+let lastActivityAt = savedLastActivity || Date.now();
+if (currentUser) {
+  try { localStorage.setItem('waraq_last_activity_at', String(lastActivityAt)); } catch {}
+}
 let idleLoggedOut = false;
 let zoomedIn = false;
 let adminEditMode = false;
@@ -280,7 +324,7 @@ async function saveSectionText(newText) {
     const data = await res.json().catch(() => ({}));
     if (res.status === 401) {
       adminPin = '';
-      sessionStorage.removeItem('waraq_admin_pin');
+      clearStoredAdminPin();
       updateAdminButton();
       buildSectionList();
       alert('انتهت صلاحية رمز الإدارة أو أنه غير صحيح.');
@@ -755,7 +799,7 @@ if (el('admin-toggle')) {
   el('admin-toggle').onclick = async () => {
     if (isAdmin()) {
       adminPin = '';
-      sessionStorage.removeItem('waraq_admin_pin');
+      clearStoredAdminPin();
       updateAdminButton();
       buildSectionList();
       selectPublication();
@@ -775,7 +819,7 @@ if (el('admin-toggle')) {
         return;
       }
       adminPin = pin;
-      sessionStorage.setItem('waraq_admin_pin', pin);
+      setStoredAdminPin(pin);
       updateAdminButton();
       buildSectionList();
       selectPublication();
@@ -1272,6 +1316,9 @@ function showUserError(msg) {
 
 function resetIdleTimer() {
   lastActivityAt = Date.now();
+  if (currentUser) {
+    try { localStorage.setItem('waraq_last_activity_at', String(lastActivityAt)); } catch {}
+  }
   clearTimeout(idleTimer);
   if (!currentUser) return;
   idleTimer = setTimeout(() => {
@@ -1361,6 +1408,8 @@ function logoutUser(fromIdle = false) {
   localStorage.removeItem('waraq_user_pin');
   localStorage.removeItem('waraq_user_role');
   localStorage.removeItem('waraq_user_approved');
+  localStorage.removeItem('waraq_last_activity_at');
+  fetch('/api/logout', { method: 'POST' }).catch(() => {});
   showUserError('');
   updateUserBarUI();
   updateAdminButton();
@@ -1446,7 +1495,7 @@ async function changeAdminPin() {
       return;
     }
     adminPin = cleanNew;
-    sessionStorage.setItem('waraq_admin_pin', cleanNew);
+    setStoredAdminPin(cleanNew);
     alert('تم تغيير رمز الإدارة بنجاح.');
   } catch {
     alert('تعذر الاتصال بالخادم.');
@@ -1485,7 +1534,7 @@ async function openAdminUsersProgress() {
     if (res.status === 401) {
       modal.hidden = true;
       adminPin = '';
-      sessionStorage.removeItem('waraq_admin_pin');
+      clearStoredAdminPin();
       updateAdminButton();
       alert('انتهت صلاحية رمز الإدارة.');
       return;
@@ -1885,7 +1934,7 @@ if (new URLSearchParams(location.search).get('admin') === '1' && !isAdmin()) {
           return;
         }
         adminPin = pin;
-        sessionStorage.setItem('waraq_admin_pin', pin);
+        setStoredAdminPin(pin);
         updateAdminButton();
         buildSectionList();
         selectPublication();

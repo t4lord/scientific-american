@@ -126,7 +126,12 @@ const el = id => document.getElementById(id);
 
 let currentUser = localStorage.getItem('waraq_user') || '';
 let currentPin = localStorage.getItem('waraq_user_pin') || '';
-let adminPin = sessionStorage.getItem('waraq_admin_pin') || '';
+let adminPin = (() => {
+  const lsPin = localStorage.getItem('waraq_admin_pin') || '';
+  const exp = Number(localStorage.getItem('waraq_admin_pin_exp') || '0');
+  if (lsPin && exp > Date.now()) return lsPin;
+  return sessionStorage.getItem('waraq_admin_pin') || '';
+})();
 
 let state = {
   profile: null,

@@ -19,6 +19,7 @@
       --muted: #9aa7b8;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
     html, body {
       height: 100%;
       width: 100%;
@@ -251,10 +252,134 @@
       .current-title { display: none; }
       .toggle-btn { padding: 5px 8px; font-size: 12px; }
     }
+    .toggle-btn.secret-active {
+      border-color: var(--ok);
+      color: var(--ok);
+      background: var(--ok-soft);
+    }
+    .admin-pill {
+      font-size: 12px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(244, 196, 78, 0.35);
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .auth-gate {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at top right, #192436 0%, var(--bg) 60%);
+    }
+    .auth-card {
+      width: 100%;
+      max-width: 400px;
+      background: var(--sidebar-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .auth-card h2 { font-size: 1.25rem; color: var(--accent); }
+    .auth-card p { font-size: 0.9rem; color: var(--muted); line-height: 1.6; }
+    .auth-form { display: flex; flex-direction: column; gap: 10px; }
+    .auth-form input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+    .auth-form input:focus { outline: none; border-color: var(--accent); }
+    .auth-form button {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: none;
+      background: var(--accent);
+      color: #111827;
+      font-weight: bold;
+      font-family: inherit;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+    .auth-form button:disabled { opacity: 0.6; cursor: wait; }
+    .auth-error { color: #f87171; font-size: 0.85rem; }
+    .auth-back {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      text-align: center;
+      margin-top: 4px;
+    }
+    .auth-back:hover { color: var(--accent); }
+    .secret-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(8, 12, 18, 0.78);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .secret-modal {
+      width: 100%;
+      max-width: 390px;
+      background: var(--sidebar-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    }
+    .secret-modal h3 { font-size: 1.05rem; color: var(--accent); }
+    .secret-modal p { font-size: 0.86rem; color: var(--muted); line-height: 1.6; }
+    .secret-actions { display: flex; gap: 8px; justify-content: flex-end; }
   </style>
 </head>
 <body>
-  <div class="app">
+  <section class="auth-gate" id="authGate" hidden>
+    <div class="auth-card">
+      <h2>🔒 تاريخ الميكانيكا 3D</h2>
+      <p>هذا المختبر متاح لحسابات المدير فقط. سجّل الدخول بحساب المدير للمتابعة.</p>
+      <form class="auth-form" id="mechLoginForm">
+        <input id="mechUser" type="text" maxlength="32" placeholder="اسم المستخدم (المدير)" autocomplete="username" required />
+        <input id="mechPin" type="password" inputmode="numeric" maxlength="4" placeholder="الرقم السري (٤ أرقام)" autocomplete="current-password" required />
+        <button type="submit" id="mechLoginBtn">دخول</button>
+      </form>
+      <p class="auth-error" id="mechAuthError" hidden></p>
+      <a class="auth-back" href="/science/">← العودة إلى علوم</a>
+    </div>
+  </section>
+
+  <div class="secret-modal-backdrop" id="secretModal" hidden>
+    <div class="secret-modal" role="dialog" aria-modal="true" aria-label="فتح الدروس بالرمز السري">
+      <h3>🔑 فتح الدروس بالرمز السري</h3>
+      <p id="secretModalMsg">أدخل الرمز السري الخاص بتعديل المجلات للوصول إلى أي درس لمدة ١٢ ساعة:</p>
+      <form class="auth-form" id="secretForm">
+        <input id="secretPinInput" type="password" placeholder="الرمز السري لتعديل المجلات" autocomplete="off" required />
+        <p class="auth-error" id="secretModalErr" hidden></p>
+        <div class="secret-actions">
+          <button type="button" class="toggle-btn" id="secretCancelBtn">إلغاء</button>
+          <button type="submit" id="secretSubmitBtn">فتح الدروس</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="app" id="mechanicsApp" hidden>
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
         <div class="sidebar-top-row">
@@ -275,6 +400,9 @@
         <div class="topbar-actions">
           <button class="toggle-btn" id="toggleSidebarBtn">☰ الدروس</button>
           <button class="toggle-btn accent" id="toggleHistoryBtn">نبذة تاريخية</button>
+          <button class="toggle-btn" id="secretUnlockBtn" title="الوصول إلى أي درس بالرمز السري الخاص بتعديل المجلات">🔑 فتح كل الدروس</button>
+          <span class="admin-pill" id="adminBadge" hidden></span>
+          <button class="toggle-btn" id="mechLogoutBtn" title="تسجيل الخروج">خروج</button>
         </div>
         <div class="current-title" id="currentTitle">...</div>
         <div class="seq-nav">
@@ -613,6 +741,24 @@
 
     const DONE_KEY = "waraq_mechanics_done_v1";
     const LAST_KEY = "waraq_mechanics_proj";
+    const ADMIN_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+    const authGateEl = document.getElementById("authGate");
+    const mechanicsAppEl = document.getElementById("mechanicsApp");
+    const mechLoginForm = document.getElementById("mechLoginForm");
+    const mechUserInput = document.getElementById("mechUser");
+    const mechPinInput = document.getElementById("mechPin");
+    const mechLoginBtn = document.getElementById("mechLoginBtn");
+    const mechAuthError = document.getElementById("mechAuthError");
+    const mechLogoutBtn = document.getElementById("mechLogoutBtn");
+    const adminBadgeEl = document.getElementById("adminBadge");
+    const secretUnlockBtn = document.getElementById("secretUnlockBtn");
+    const secretModalEl = document.getElementById("secretModal");
+    const secretModalMsgEl = document.getElementById("secretModalMsg");
+    const secretFormEl = document.getElementById("secretForm");
+    const secretPinInput = document.getElementById("secretPinInput");
+    const secretModalErr = document.getElementById("secretModalErr");
+    const secretCancelBtn = document.getElementById("secretCancelBtn");
+    const secretSubmitBtn = document.getElementById("secretSubmitBtn");
     const listEl = document.getElementById("projectList");
     const frameEl = document.getElementById("projectFrame");
     const titleEl = document.getElementById("currentTitle");
@@ -639,6 +785,49 @@
 
     let activeIndex = 0;
     let toastTimer = null;
+    let secretUnlocked = false;
+    let pendingUnlockIdx = null;
+    let appInitialized = false;
+
+    function normalizeDigits(str) {
+      return String(str || "").replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660));
+    }
+
+    function getStoredAdminPin() {
+      try {
+        const lsPin = localStorage.getItem("waraq_admin_pin") || "";
+        const exp = Number(localStorage.getItem("waraq_admin_pin_exp") || "0");
+        if (lsPin && exp > Date.now()) return lsPin;
+        if (lsPin) {
+          localStorage.removeItem("waraq_admin_pin");
+          localStorage.removeItem("waraq_admin_pin_exp");
+          sessionStorage.removeItem("waraq_admin_pin");
+          return "";
+        }
+        const ssPin = sessionStorage.getItem("waraq_admin_pin") || "";
+        if (ssPin) {
+          setStoredAdminPin(ssPin);
+          return ssPin;
+        }
+      } catch {}
+      return "";
+    }
+
+    function setStoredAdminPin(pin) {
+      try {
+        localStorage.setItem("waraq_admin_pin", pin);
+        localStorage.setItem("waraq_admin_pin_exp", String(Date.now() + ADMIN_SESSION_TTL_MS));
+        sessionStorage.setItem("waraq_admin_pin", pin);
+      } catch {}
+    }
+
+    function clearStoredAdminPin() {
+      try {
+        localStorage.removeItem("waraq_admin_pin");
+        localStorage.removeItem("waraq_admin_pin_exp");
+        sessionStorage.removeItem("waraq_admin_pin");
+      } catch {}
+    }
 
     function getDoneSet() {
       try {
@@ -654,17 +843,40 @@
     }
 
     function isUnlocked(idx, doneSet = getDoneSet()) {
+      if (secretUnlocked) return true;
       if (idx <= 0) return true;
       return doneSet.has(PROJECTS[idx - 1].id);
     }
 
     function maxUnlockedIndex(doneSet = getDoneSet()) {
+      if (secretUnlocked) return PROJECTS.length - 1;
       let m = 0;
       for (let i = 1; i < PROJECTS.length; i++) {
         if (doneSet.has(PROJECTS[i - 1].id)) m = i;
         else break;
       }
       return m;
+    }
+
+    function updateSecretButton() {
+      secretUnlockBtn.classList.toggle("secret-active", secretUnlocked);
+      secretUnlockBtn.textContent = secretUnlocked ? "🔓 كل الدروس مفتوحة" : "🔑 فتح كل الدروس";
+    }
+
+    function openSecretModal(targetIdx = null) {
+      pendingUnlockIdx = targetIdx;
+      secretModalErr.hidden = true;
+      secretPinInput.value = "";
+      secretModalMsgEl.textContent = targetIdx !== null
+        ? `الدرس (${PROJECTS[targetIdx].title}) مقفل تتابعياً. أدخل الرمز السري الخاص بتعديل المجلات للوصول إلى أي درس:`
+        : "أدخل الرمز السري الخاص بتعديل المجلات للوصول إلى أي درس لمدة ١٢ ساعة:";
+      secretModalEl.hidden = false;
+      setTimeout(() => secretPinInput.focus(), 50);
+    }
+
+    function closeSecretModal() {
+      secretModalEl.hidden = true;
+      pendingUnlockIdx = null;
     }
 
     function showToast(msg) {
@@ -705,7 +917,7 @@
         btn.innerHTML = `<div class="proj-row"><span class="title">${proj.title}</span>${badge}</div><span class="desc">${proj.desc}</span>`;
         btn.addEventListener("click", () => {
           if (!isUnlocked(idx)) {
-            showToast(`أكمل الدرس السابق (${PROJECTS[idx - 1].title}) أولاً لفتح هذا الدرس`);
+            openSecretModal(idx);
             return;
           }
           selectIndex(idx, false);
@@ -771,12 +983,198 @@
     reloadBtn.addEventListener("click", () => { if (frameEl.src) frameEl.src = frameEl.src; });
 
     let startIdx = 0;
-    try {
-      const wanted = new URLSearchParams(location.search).get("p") || localStorage.getItem(LAST_KEY);
-      const found = PROJECTS.findIndex(p => p.id === wanted);
-      if (found >= 0) startIdx = isUnlocked(found) ? found : maxUnlockedIndex();
-    } catch {}
-    selectIndex(startIdx, true);
+    function startMechanicsApp(username) {
+      authGateEl.hidden = true;
+      mechanicsAppEl.hidden = false;
+      if (username) {
+        adminBadgeEl.textContent = "⭐ " + username;
+        adminBadgeEl.hidden = false;
+      }
+      updateSecretButton();
+      if (!appInitialized) {
+        appInitialized = true;
+        try {
+          const wanted = new URLSearchParams(location.search).get("p") || localStorage.getItem(LAST_KEY);
+          const found = PROJECTS.findIndex(p => p.id === wanted);
+          if (found >= 0) startIdx = isUnlocked(found) ? found : maxUnlockedIndex();
+        } catch {}
+      }
+      selectIndex(startIdx, true);
+    }
+
+    function showAuthGate(msg = "") {
+      mechanicsAppEl.hidden = true;
+      authGateEl.hidden = false;
+      if (msg) {
+        mechAuthError.textContent = msg;
+        mechAuthError.hidden = false;
+      } else {
+        mechAuthError.hidden = true;
+      }
+    }
+
+    async function verifyStoredSecretPin() {
+      const storedPin = getStoredAdminPin();
+      if (!storedPin) return false;
+      try {
+        const res = await fetch("/api/auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pin: storedPin })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          secretUnlocked = true;
+          return true;
+        }
+        clearStoredAdminPin();
+      } catch {}
+      return false;
+    }
+
+    secretUnlockBtn.addEventListener("click", () => {
+      if (secretUnlocked) {
+        secretUnlocked = false;
+        clearStoredAdminPin();
+        updateSecretButton();
+        renderSidebar();
+        showToast("تمت العودة إلى المسار التتابعي");
+        return;
+      }
+      openSecretModal(null);
+    });
+
+    secretCancelBtn.addEventListener("click", closeSecretModal);
+    secretModalEl.addEventListener("click", e => {
+      if (e.target === secretModalEl) closeSecretModal();
+    });
+
+    secretFormEl.addEventListener("submit", async e => {
+      e.preventDefault();
+      const pin = secretPinInput.value.trim();
+      if (!pin) return;
+      secretModalErr.hidden = true;
+      secretSubmitBtn.disabled = true;
+      secretSubmitBtn.textContent = "جاري التحقق…";
+      try {
+        const res = await fetch("/api/auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ pin })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          secretModalErr.textContent = "الرمز السري غير صحيح.";
+          secretModalErr.hidden = false;
+          return;
+        }
+        setStoredAdminPin(pin);
+        secretUnlocked = true;
+        const targetIdx = pendingUnlockIdx;
+        closeSecretModal();
+        updateSecretButton();
+        renderSidebar();
+        showToast("تم فتح جميع الدروس بالرمز السري لمدة ١٢ ساعة");
+        if (targetIdx !== null) selectIndex(targetIdx, false);
+      } catch {
+        secretModalErr.textContent = "تعذّر الاتصال بالخادم.";
+        secretModalErr.hidden = false;
+      } finally {
+        secretSubmitBtn.disabled = false;
+        secretSubmitBtn.textContent = "فتح الدروس";
+      }
+    });
+
+    mechLoginForm.addEventListener("submit", async e => {
+      e.preventDefault();
+      const username = mechUserInput.value.trim();
+      const pin = normalizeDigits(mechPinInput.value).trim();
+      mechAuthError.hidden = true;
+      mechLoginBtn.disabled = true;
+      mechLoginBtn.textContent = "جاري التحقق…";
+      try {
+        const res = await fetch("/api/mechanics/auth", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, pin })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          mechAuthError.textContent = data.error || "بيانات الدخول غير صحيحة أو الحساب ليس مديراً.";
+          mechAuthError.hidden = false;
+          return;
+        }
+        try {
+          localStorage.setItem("waraq_user", data.username || username);
+          localStorage.setItem("waraq_user_pin", pin);
+          localStorage.setItem("waraq_user_role", "admin");
+          localStorage.setItem("waraq_user_approved", "1");
+          localStorage.setItem("waraq_last_activity_at", String(Date.now()));
+        } catch {}
+        await verifyStoredSecretPin();
+        startMechanicsApp(data.username || username);
+      } catch {
+        mechAuthError.textContent = "تعذّر الاتصال بالخادم.";
+        mechAuthError.hidden = false;
+      } finally {
+        mechLoginBtn.disabled = false;
+        mechLoginBtn.textContent = "دخول";
+      }
+    });
+
+    mechLogoutBtn.addEventListener("click", () => {
+      try {
+        localStorage.removeItem("waraq_user");
+        localStorage.removeItem("waraq_user_pin");
+        localStorage.removeItem("waraq_user_role");
+        localStorage.removeItem("waraq_user_approved");
+        localStorage.removeItem("waraq_last_activity_at");
+        clearStoredAdminPin();
+      } catch {}
+      fetch("/api/logout", { method: "POST" }).catch(() => {});
+      secretUnlocked = false;
+      appInitialized = false;
+      frameEl.src = "about:blank";
+      updateSecretButton();
+      showAuthGate();
+    });
+
+    (async function initMechanicsAuth() {
+      const savedActivity = Number(localStorage.getItem("waraq_last_activity_at") || "0");
+      if (savedActivity && Date.now() - savedActivity >= ADMIN_SESSION_TTL_MS) {
+        try {
+          localStorage.removeItem("waraq_user");
+          localStorage.removeItem("waraq_user_pin");
+          localStorage.removeItem("waraq_user_role");
+          localStorage.removeItem("waraq_user_approved");
+          localStorage.removeItem("waraq_last_activity_at");
+        } catch {}
+        showAuthGate("انتهت صلاحية الجلسة (١٢ ساعة). سجّل الدخول بحساب المدير مجدداً.");
+        return;
+      }
+      const user = localStorage.getItem("waraq_user") || "";
+      const pin = localStorage.getItem("waraq_user_pin") || "";
+      const headers = { "Content-Type": "application/json" };
+      if (user && /^\d{4}$/.test(pin)) {
+        headers["X-User-Name"] = encodeURIComponent(user);
+        headers["X-User-Pin"] = pin;
+      }
+      try {
+        const res = await fetch("/api/mechanics/auth", {
+          method: "POST",
+          headers,
+          body: "{}"
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.ok && data.ok) {
+          try { localStorage.setItem("waraq_last_activity_at", String(Date.now())); } catch {}
+          await verifyStoredSecretPin();
+          startMechanicsApp(data.username || user);
+          return;
+        }
+      } catch {}
+      showAuthGate();
+    })();
   </script>
 </body>
 </html>

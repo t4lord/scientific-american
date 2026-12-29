@@ -12,11 +12,24 @@ let issueListMeta = [];
 let enrichMap = {};
 let activeArticleKey = null;
 
+function getStoredAdminPin() {
+  const lsPin = localStorage.getItem('waraq_admin_pin') || '';
+  const exp = Number(localStorage.getItem('waraq_admin_pin_exp') || '0');
+  if (lsPin && exp > Date.now()) return lsPin;
+  if (lsPin) {
+    localStorage.removeItem('waraq_admin_pin');
+    localStorage.removeItem('waraq_admin_pin_exp');
+    sessionStorage.removeItem('waraq_admin_pin');
+    return '';
+  }
+  return sessionStorage.getItem('waraq_admin_pin') || '';
+}
+
 function getCreds() {
   return {
     user: localStorage.getItem('waraq_user') || '',
     pin: localStorage.getItem('waraq_user_pin') || '',
-    adminPin: sessionStorage.getItem('waraq_admin_pin') || ''
+    adminPin: getStoredAdminPin()
   };
 }
 
@@ -579,7 +592,11 @@ byId('saLogoutBtn').onclick = () => {
   localStorage.removeItem('waraq_user_pin');
   localStorage.removeItem('waraq_user_role');
   localStorage.removeItem('waraq_user_approved');
+  localStorage.removeItem('waraq_last_activity_at');
+  localStorage.removeItem('waraq_admin_pin');
+  localStorage.removeItem('waraq_admin_pin_exp');
   sessionStorage.removeItem('waraq_admin_pin');
+  fetch('/api/logout', { method: 'POST' }).catch(() => {});
   saProgressMap = {};
   showGate();
 };

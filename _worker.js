@@ -1,11 +1,108 @@
-function json(data, status = 200) {
+const SESSION_TTL_SECONDS = 12 * 60 * 60;
+const SESSION_TTL_MS = SESSION_TTL_SECONDS * 1000;
+
+function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
       'Content-Type': 'application/json; charset=utf-8',
-      'Cache-Control': 'no-store'
+      'Cache-Control': 'no-store',
+      ...extraHeaders
     }
   });
+}
+
+function toBase64Url(bytes) {
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+function fromBase64Url(str) {
+  const pad = '='.repeat((4 - (str.length % 4)) % 4);
+  const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/') + pad);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
+async function getSessionKey(env) {
+  const secret = String(env.SESSION_SECRET || env.ADMIN_PIN || 'waraq-session-fallback-v1');
+  return crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(secret),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign', 'verify']
+  );
+}
+
+async function createSessionCookie(env, payload, requestUrl) {
+  const data = { ...payload, exp: Date.now() + SESSION_TTL_MS };
+  const encoded = toBase64Url(new TextEncoder().encode(JSON.stringify(data)));
+  const key = await getSessionKey(env);
+  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(encoded));
+  const token = `${encoded}.${toBase64Url(new Uint8Array(sig))}`;
+  const isHttps = new URL(requestUrl).protocol === 'https:';
+  return `waraq_session=${token}; Path=/; Max-Age=${SESSION_TTL_SECONDS}; HttpOnly; SameSite=Lax${isHttps ? '; Secure' : ''}`;
+}
+
+function clearSessionCookie(requestUrl) {
+  const isHttps = new URL(requestUrl).protocol === 'https:';
+  return `waraq_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax${isHttps ? '; Secure' : ''}`;
+}
+
+async function readSessionCookie(request, env) {
+  const cookieHdr = request.headers.get('Cookie') || '';
+  const match = cookieHdr.match(/(?:^|;\s*)waraq_session=([^;]+)/);
+  if (!match) return null;
+  const parts = match[1].split('.');
+  if (parts.length !== 2) return null;
+  try {
+    const key = await getSessionKey(env);
+    const ok = await crypto.subtle.verify(
+      'HMAC',
+      key,
+      fromBase64Url(parts[1]),
+      new TextEncoder().encode(parts[0])
+    );
+    if (!ok) return null;
+    const payload = JSON.parse(new TextDecoder().decode(fromBase64Url(parts[0])));
+    if (!payload || typeof payload.exp !== 'number' || payload.exp <= Date.now()) return null;
+    return payload;
+  } catch {
+    return null;
+  }
+}
+
+async function verifyAdminAccount(request, env, bodyUser, bodyPin) {
+  const rawUser = bodyUser !== undefined
+    ? normalizeUsername(bodyUser)
+    : normalizeUsername(safeDecodeHeader(request.headers.get('X-User-Name') || ''));
+  const rawPin = bodyPin !== undefined
+    ? normalizeDigits(bodyPin).trim()
+    : normalizeDigits(request.headers.get('X-User-Pin') || '').trim();
+  if (rawUser && /^\d{4}$/.test(rawPin)) {
+    const user = await env.DB.prepare('SELECT username, pin_hash, role FROM users WHERE LOWER(username) = LOWER(?)')
+      .bind(rawUser)
+      .first()
+      .catch(() => null);
+    if (user && user.role === 'admin' && user.pin_hash === (await hashUserPin(user.username, rawPin))) {
+      return { ok: true, username: user.username, role: 'admin' };
+    }
+    return { ok: false };
+  }
+  const session = await readSessionCookie(request, env);
+  if (session && session.role === 'admin' && session.username) {
+    const user = await env.DB.prepare('SELECT username, role FROM users WHERE LOWER(username) = LOWER(?)')
+      .bind(session.username)
+      .first()
+      .catch(() => null);
+    if (user && user.role === 'admin') {
+      return { ok: true, username: user.username, role: 'admin' };
+    }
+  }
+  return { ok: false };
 }
 
 const ALLOWED_PUBS = new Set([
@@ -251,7 +348,31 @@ export default {
       if (!(await isAuthorized(request, env, body.pin || ''))) {
         return json({ ok: false, error: 'رمز الإدارة غير صحيح' }, 401);
       }
-      return json({ ok: true });
+      const existing = await readSessionCookie(request, env);
+      const cookie = await createSessionCookie(env, {
+        username: existing?.username || null,
+        role: existing?.role || 'admin',
+        adminPin: true
+      }, request.url);
+      return json({ ok: true }, 200, { 'Set-Cookie': cookie });
+    }
+
+    if (url.pathname === '/api/mechanics/auth' && request.method === 'POST') {
+      const body = await request.json().catch(() => ({}));
+      const admin = await verifyAdminAccount(request, env, body.username, body.pin);
+      if (!admin.ok) {
+        return json({ ok: false, error: 'هذا المختبر متاح لحسابات المدير فقط' }, 403);
+      }
+      const cookie = await createSessionCookie(env, {
+        username: admin.username,
+        role: 'admin',
+        approved: true
+      }, request.url);
+      return json({ ok: true, username: admin.username, role: 'admin' }, 200, { 'Set-Cookie': cookie });
+    }
+
+    if (url.pathname === '/api/logout' && request.method === 'POST') {
+      return json({ ok: true }, 200, { 'Set-Cookie': clearSessionCookie(request.url) });
     }
 
     if (url.pathname === '/api/admin/change-pin' && request.method === 'POST') {
@@ -451,7 +572,12 @@ export default {
       )
         .bind(canonicalUser)
         .all();
-      return json({ ok: true, username: canonicalUser, role, approved, progress: results || [] });
+      const cookie = await createSessionCookie(env, {
+        username: canonicalUser,
+        role,
+        approved
+      }, request.url);
+      return json({ ok: true, username: canonicalUser, role, approved, progress: results || [] }, 200, { 'Set-Cookie': cookie });
     }
 
     if (url.pathname === '/api/progress' && request.method === 'GET') {
@@ -992,6 +1118,16 @@ export default {
       }
       const [issue, rows] = await Promise.all([metaRes.json(), textRes.json()]);
       return json({ ok: true, issue, rows });
+    }
+
+    if (url.pathname.startsWith('/mechanics/projects/')) {
+      const admin = await verifyAdminAccount(request, env);
+      if (!admin.ok) {
+        return new Response('متاح لحساب المدير فقط', {
+          status: 403,
+          headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }
+        });
+      }
     }
 
     if (/^\/(mechanics|electricity)\/projects\/[^/]+\/index\.wasm$/i.test(url.pathname) && (request.method === 'GET' || request.method === 'HEAD')) {
