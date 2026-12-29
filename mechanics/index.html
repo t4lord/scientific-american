@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>تاريخ الميكانيكا 3D — الدروس التفاعلية (01 – 11) | وَرَق</title>
+  <title>تاريخ الميكانيكا 3D — الدروس التفاعلية (01 – 24) | وَرَق</title>
   <link rel="icon" href="/icon.svg" />
   <style>
     :root {
@@ -29,8 +29,8 @@
     }
     .app { display: flex; height: 100vh; width: 100vw; }
     .sidebar {
-      width: 305px;
-      min-width: 305px;
+      width: 310px;
+      min-width: 310px;
       background: var(--sidebar-bg);
       border-left: 1px solid var(--border);
       display: flex;
@@ -137,18 +137,18 @@
     }
     .main { flex: 1; display: flex; flex-direction: column; min-width: 0; position: relative; }
     .topbar {
-      height: 54px;
+      min-height: 54px;
       background: var(--sidebar-bg);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 12px;
+      padding: 6px 12px;
       gap: 8px;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
     }
-    .topbar-actions, .seq-nav { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-    .seq-counter { font-size: 12px; color: var(--muted); min-width: 42px; text-align: center; }
+    .topbar-actions, .seq-nav { display: flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap; }
+    .seq-counter { font-size: 12px; color: var(--muted); min-width: 44px; text-align: center; }
     .toggle-btn {
       background: var(--card-bg);
       border: 1px solid var(--border);
@@ -187,6 +187,7 @@
       white-space: nowrap;
       text-align: center;
       flex: 1;
+      min-width: 120px;
     }
     .stage { flex: 1; position: relative; background: #000; }
     iframe { width: 100%; height: 100%; border: none; display: block; background: #0f141c; }
@@ -246,8 +247,9 @@
     .history-item .val { font-size: 12.5px; color: var(--text); line-height: 1.55; }
     .history-foot { display: flex; justify-content: flex-end; gap: 8px; }
     @media (max-width: 820px) {
-      .sidebar { position: fixed; top: 0; bottom: 0; right: 0; }
+      .sidebar { position: fixed; top: 0; bottom: 0; right: 0; max-width: 86vw; }
       .current-title { display: none; }
+      .toggle-btn { padding: 5px 8px; font-size: 12px; }
     }
   </style>
 </head>
@@ -259,12 +261,12 @@
           <h1>تاريخ الميكانيكا 3D</h1>
           <a href="/science/" class="home-link">← علوم</a>
         </div>
-        <p>المسار التتابعي (01 – 11): يُفتح كل درس بعد إتمام الدرس السابق</p>
+        <p>المسار التتابعي (01 – 24): يُفتح كل درس بعد إتمام الدرس السابق</p>
         <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressFill"></div></div>
       </div>
       <nav class="project-list" id="projectList"></nav>
       <div class="sidebar-footer" id="sidebarFooter">
-        أتممت 0 من 11 درساً.
+        أتممت 0 من 24 درساً.
       </div>
     </aside>
 
@@ -278,7 +280,7 @@
         <div class="seq-nav">
           <button class="toggle-btn complete" id="completeBtn">✓ إتمام الدرس</button>
           <button class="toggle-btn" id="prevProjBtn">→ السابق</button>
-          <span class="seq-counter" id="seqCounter">١ / ١١</span>
+          <span class="seq-counter" id="seqCounter">١ / ٢٤</span>
           <button class="toggle-btn" id="nextProjBtn">التالي ←</button>
           <button class="toggle-btn" id="reloadBtn" title="إعادة تحميل">↻</button>
         </div>
@@ -450,6 +452,162 @@
           past: "تحويل دوران نواعير المياه إلى حركة ترددية لتشغيل مضخات رفع المياه ومناشير الحجر.",
           future: "محركات الاحتراق الداخلي في السيارات، القاطرات البخارية، ماكينات الخياطة، ومناشير الأركت."
         }
+      },
+      {
+        id: "12_flywheel",
+        title: "12 ـ دولاب الموازنة (Flywheel)",
+        desc: "تخزين الطاقة الحركية وانتظام الحركة",
+        url: "/mechanics/projects/12_flywheel/index.html",
+        history: {
+          inventor: "ابن بسّال في الأندلس ثم طوّره جيمس واط للآلات البخارية",
+          date: "القرن 11 الميلادي (والتطبيق الصناعي 1781 م)",
+          past: "تنظيم دوران ساقية الماء ثم جعل المحرك البخاري يدور بسلاسة لتشغيل المصانع.",
+          future: "محركات السيارات، مولدات الطاقة الكهربائية، أنظمة تخزين الطاقة الحديثة، وعجلة الفخار."
+        }
+      },
+      {
+        id: "13_waterwheel",
+        title: "13 ـ دولاب الماء السفلي (Waterwheel)",
+        desc: "استغلال حركة المياه الجارية",
+        url: "/mechanics/projects/13_waterwheel/index.html",
+        history: {
+          inventor: "المهندسون الإغريق والرومان (وثّقه فيتروفيوس) وطوّره المهندسون المسلمون",
+          date: "القرن الثالث – الأول قبل الميلاد (وازدهر في العصر الذهبي)",
+          past: "طحن الحبوب، نشر الأخشاب، ودقّ المعادن وري البساتين على ضفاف الأنهار.",
+          future: "السدود المائية وتوربينات توليد الكهرباء النظيفة من الأنهار والتيارات البحرية."
+        }
+      },
+      {
+        id: "14_overshot_wheel",
+        title: "14 ـ دولاب الماء العلوي (Overshot Wheel)",
+        desc: "استغلال وزن المياه والجاذبية",
+        url: "/mechanics/projects/14_overshot_wheel/index.html",
+        history: {
+          inventor: "المهندسون الرومان ثم انتشر بقوة في طواحين أوروبا والعالم الإسلامي",
+          date: "القرن الثالث الميلادي (وشاع في العصور الوسطى والثورة الصناعية)",
+          past: "تشغيل مطاحن الحبوب الثقيلة ومناشير الخشب ومصانع النسيج بكفاءة عالية تصل إلى 80%.",
+          future: "محطات الطاقة الكهرومائية عالية السقوط التي تحوّل طاقة وضع الماء إلى كهرباء."
+        }
+      },
+      {
+        id: "15_grain_mill",
+        title: "15 ـ طاحونة الحبوب المائية (Grain Mill)",
+        desc: "نقل الطاقة من الدولاب إلى آلة إنتاجية",
+        url: "/mechanics/projects/15_grain_mill/index.html",
+        history: {
+          inventor: "المهندس الروماني فيتروفيوس والمهندسون الهلنستيون ثم طُوّرت في العصر الإسلامي وأوروبا",
+          date: "القرن الأول قبل الميلاد (توسعت عالمياً في العصور الوسطى)",
+          past: "تحويل قوة النهر عبر التروس المتعامدة لطحن القمح والشعير وإنتاج الدقيق آلياً بدل الطحن اليدوي.",
+          future: "نواقل الحركة الميكانيكية (Gearboxes) في المصانع ومحركات السيارات ومطاحن الحبوب الصناعية."
+        }
+      },
+      {
+        id: "16_windmill",
+        title: "16 ـ طاحونة الرياح (Windmill)",
+        desc: "تحويل طاقة الرياح إلى حركة ميكانيكية",
+        url: "/mechanics/projects/16_windmill/index.html",
+        history: {
+          inventor: "المهندسون المسلمون في سجستان (طواحين المحور العمودي) ثم طُوّرت طواحين البرج الأفقية في أوروبا",
+          date: "القرن التاسع الميلادي (وشاعت طواحين البرج في القرن الثاني عشر)",
+          past: "استغلال طاقة الرياح لطحن الحبوب وضخ المياه وتجفيف الأراضي في المناطق البعيدة عن الأنهار.",
+          future: "توربينات الرياح العملاقة التي تحول طاقة الرياح إلى كهرباء نظيفة ومستدامة."
+        }
+      },
+      {
+        id: "17_water_sawmill",
+        title: "17 ـ المنشار المائي (Water Sawmill)",
+        desc: "تحويل الدوران إلى حركة قطع ترددية",
+        url: "/mechanics/projects/17_water_sawmill/index.html",
+        history: {
+          inventor: "المهندسون الرومان (منشار هيرابوليس) ثم طُوّر في العصور الوسطى في أوروبا",
+          date: "القرن الثالث الميلادي (وشاع استخدامه آلياً في القرن الرابع عشر)",
+          past: "تقطيع جذوع الأشجار إلى ألواح خشبية بسرعة ودقة مضاعفة باستخدام قوة الماء والمرفق.",
+          future: "مناشير الأركت الكهربائية وماكينات القطع الترددية وخطوط إنتاج الأخشاب الحديثة."
+        }
+      },
+      {
+        id: "18_water_hammer",
+        title: "18 ـ المطرقة المائية (Trip Hammer)",
+        desc: "آلية الكامات والطرق الآلي",
+        url: "/mechanics/projects/18_water_hammer/index.html",
+        history: {
+          inventor: "المهندسون الصينيون في عهد سلالة هان ثم انتشرت في العالم الإسلامي وأوروبا",
+          date: "القرن الأول الميلادي (وشاعت في مصانع الحدادة في العصور الوسطى)",
+          past: "طرق الحديد الساخن وتشكيله وتنقية المعادن وتقشير الحبوب آلياً بقوة الماء والكامات.",
+          future: "عمود الكامات (Camshaft) في محركات السيارات ومطارق التشكيل الصناعية الآلية."
+        }
+      },
+      {
+        id: "19_hero_aeolipile",
+        title: "19 ـ كرة هيرون البخارية (Aeolipile)",
+        desc: "تحويل طاقة البخار إلى حركة دورانية",
+        url: "/mechanics/projects/19_hero_aeolipile/index.html",
+        history: {
+          inventor: "هيرون السكندري (Hero of Alexandria)",
+          date: "القرن الأول الميلادي (حوالي 60 ميلادية)",
+          past: "أول آلة بخارية مسجلة في التاريخ، استُخدمت لإظهار قوة البخار وتدوير الأجسام كأعجوبة علمية.",
+          future: "الأساس العلمي للتربينات البخارية ومحركات رد الفعل النفاثة وصواريخ الفضاء."
+        }
+      },
+      {
+        id: "20_denis_papin",
+        title: "20 ـ مكبس دينيس بابان (1690)",
+        desc: "تكثيف البخار وتكوين الفراغ",
+        url: "/mechanics/projects/20_denis_papin/index.html",
+        history: {
+          inventor: "الفيزيائي والمخترع الفرنسي دينيس بابان (Denis Papin)",
+          date: "عام 1690 ميلادية",
+          past: "أول تصميم لمحرك ترددي بمكبس وأسطوانة يعتمد على تكثيف البخار لتكوين فراغ يدفع فيه ضغط الجو المكبس للأسفل.",
+          future: "أرسى البنية الهندسية الأساسية (أسطوانة + مكبس) لجميع محركات البخار والسيارات الحديثة."
+        }
+      },
+      {
+        id: "21_thomas_savery",
+        title: "21 ـ مضخة توماس سافري (1698)",
+        desc: "ضخ المياه باستخدام البخار دون مكبس",
+        url: "/mechanics/projects/21_thomas_savery/index.html",
+        history: {
+          inventor: "المهندس والمخترع الإنجليزي توماس سافري (Thomas Savery)",
+          date: "عام 1698 ميلادية",
+          past: "عُرفت باسم (صديق عامل المنجم)، واستُخدمت لضخ المياه من المناجم العميقة بتكثيف البخار لشفط الماء ثم دفعه بضغط البخار دون مكبس.",
+          future: "مهدت الطريق لمحرك نيوكومن البخاري والمضخات الصناعية والصمامات اللارجعية الحديثة."
+        }
+      },
+      {
+        id: "22_thomas_newcomen",
+        title: "22 ـ محرك توماس نيوكومن (1712)",
+        desc: "المحرك الجوي المكبسي لرفع مياه المناجم",
+        url: "/mechanics/projects/22_thomas_newcomen/index.html",
+        history: {
+          inventor: "المهندس الإنجليزي توماس نيوكومن (Thomas Newcomen)",
+          date: "عام 1712 ميلادية",
+          past: "أول محرك بخاري عملي بمكبس وأسطوانة وذراع متأرجح، استُخدم لأكثر من 50 عاماً لنزح مياه المناجم العميقة بأمان دون حاجة لبخار عالي الضغط.",
+          future: "انطلقت منه الثورة الصناعية، وعليه بنى جيمس وات تحسينه الشهير بالمكثف المنفصل."
+        }
+      },
+      {
+        id: "23_james_watt",
+        title: "23 ـ محرك جيمس واط (1769)",
+        desc: "المكثف المنفصل وتقليل استهلاك الوقود",
+        url: "/mechanics/projects/23_james_watt/index.html",
+        history: {
+          inventor: "المهندس والمخترع الاسكتلندي جيمس واط (James Watt)",
+          date: "عام 1769 ميلادية",
+          past: "أضاف المكثف المنفصل لإبقاء الأسطوانة ساخنة دائماً، فخفض استهلاك الفحم بنسبة 75% وحوّل حركة التأرجح إلى دوران مستمر لتشغيل المصانع والقطارات.",
+          future: "محرك الثورة الصناعية الحقيقي؛ وسمّيت وحدة القدرة (الواط) تكريماً له."
+        }
+      },
+      {
+        id: "24_watt_rotative",
+        title: "24 ـ محرك واط الدوراني (1780s)",
+        desc: "تشغيل المصانع والآلات الصناعية",
+        url: "/mechanics/projects/24_watt_rotative/index.html",
+        history: {
+          inventor: "جيمس واط وماثيو بولتون (Boulton & Watt)",
+          date: "ثمانينيات القرن الثامن عشر (1781–1788)",
+          past: "ابتكر آلية ترس الشمس والكوكب والحركة المتوازية والأسطوانة مزدوجة الفعل لتحويل طاقة البخار إلى دوران قوي ومستمر يُشغّل المصانع بعيداً عن الأنهار.",
+          future: "أساس التروس الكوكبية (Planetary Gears) في علب السرعة الحديثة وخطوط الإنتاج الصناعية."
+        }
       }
     ];
 
@@ -594,7 +752,7 @@
         showToast(`تم إتمام الدرس وفتح: ${PROJECTS[activeIndex + 1].title}`);
         selectIndex(activeIndex + 1, false);
       } else {
-        showToast("أحسنت! أتممت جميع الدروس الأحد عشر.");
+        showToast("أحسنت! أتممت جميع الدروس الأربعة والعشرين.");
       }
     });
 
