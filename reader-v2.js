@@ -519,6 +519,11 @@ async function selectPublication() {
         }
       };
 
+      const pickNextUnread = items => {
+        if (!items || !items.length) return null;
+        return items.find(x => !getRecord(pub, x.issue).completed) || items[items.length - 1];
+      };
+
       issueSelect.hidden = false;
       const params = new URLSearchParams(location.search);
       const requested = Number(params.get('issue'));
@@ -526,11 +531,10 @@ async function selectPublication() {
       if (requested) {
         initial = list.find(x => x.issue === requested) || list[0];
       } else {
-        const unlockedList = list.filter(x => getItemAccess(pub, x.issue).unlocked);
-        initial = unlockedList[unlockedList.length - 1] || list[0];
+        initial = pickNextUnread(list) || list[0];
       }
 
-      const openByNum = num => {
+      const openByNum = (num, { syncUrl = false } = {}) => {
         const item = list.find(x => x.issue === Number(num)) || list[0];
         if (!item) return;
         const itemYear = getIssueYear(item);
@@ -541,10 +545,12 @@ async function selectPublication() {
           populateIssues(itemYear);
         }
         issueSelect.value = String(item.issue);
-        const nextParams = new URLSearchParams(location.search);
-        nextParams.set('issue', String(item.issue));
-        const q = nextParams.toString();
-        history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+        if (syncUrl) {
+          const nextParams = new URLSearchParams(location.search);
+          nextParams.set('issue', String(item.issue));
+          const q = nextParams.toString();
+          history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash);
+        }
         loadIssueFile(
           item.file,
           item.label || ('العدد ' + numbers.format(item.issue) + ' · ' + item.date),
@@ -559,14 +565,13 @@ async function selectPublication() {
           const selectedYear = e.target.value;
           populateIssues(selectedYear);
           const yearItems = list.filter(x => getIssueYear(x) === selectedYear);
-          const unlockedInYear = yearItems.filter(x => getItemAccess(pub, x.issue).unlocked);
-          const target = unlockedInYear[unlockedInYear.length - 1] || yearItems[0];
-          if (target) openByNum(target.issue);
+          const target = pickNextUnread(yearItems) || yearItems[0];
+          if (target) openByNum(target.issue, { syncUrl: true });
         };
       }
-      issueSelect.onchange = e => openByNum(e.target.value);
+      issueSelect.onchange = e => openByNum(e.target.value, { syncUrl: true });
       populateIssues(getIssueYear(initial));
-      openByNum(initial.issue);
+      openByNum(initial.issue, { syncUrl: Boolean(requested) });
       return;
     } catch {
       el('scanStatus').textContent = 'تعذّر تحميل فهرس الأعداد. أعد تحميل الصفحة للمحاولة مجددًا.';
