@@ -101,10 +101,10 @@ function getSpreadPair(index) {
   if (!issue || !issue.sections.length) return { right: 0, left: -1 };
   const total = issue.sections.length;
   const clamped = Math.max(0, Math.min(index, total - 1));
-  if (!isSpreadActive() || total <= 1) {
+  if (!isSpreadActive() || total <= 1 || clamped === 0) {
     return { right: clamped, left: -1 };
   }
-  const right = clamped - (clamped % 2);
+  const right = clamped % 2 === 1 ? clamped : clamped - 1;
   const left = right + 1 < total ? right + 1 : -1;
   return { right, left };
 }
@@ -781,7 +781,9 @@ function stepTarget(direction) {
   if (!issue || !issue.sections.length) return -1;
   if (isSpreadActive()) {
     const pair = getSpreadPair(current);
-    const target = pair.right + (direction > 0 ? 2 : -2);
+    const target = direction > 0
+      ? (pair.right === 0 ? 1 : pair.right + 2)
+      : (pair.right <= 1 ? (pair.right === 0 ? -1 : 0) : pair.right - 2);
     if (target < 0 || target >= issue.sections.length) return -1;
     return target;
   }
