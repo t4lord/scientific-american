@@ -53,7 +53,8 @@ body {
   touch-action: none;
 }
 
-#scan {
+#scan,
+#scan-left {
   position: absolute;
   left: 0;
   top: 0;
@@ -64,6 +65,29 @@ body {
   transition: transform 0.48s ease;
   width: auto;
   height: auto;
+}
+
+.spread-toggle-btn {
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.spread-toggle-btn[aria-pressed='true'] {
+  background: var(--ink);
+  color: #ffe4a9;
+  border-color: var(--ink);
+}
+
+@media (max-width: 899px) {
+  .spread-toggle-btn {
+    display: none;
+  }
 }
 
 #scanStatus {

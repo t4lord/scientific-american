@@ -6,6 +6,7 @@ if ('serviceWorker' in navigator) {
 
 const el = id => document.getElementById(id);
 const scan = el('scan');
+const scanLeft = el('scan-left');
 const viewport = el('viewport');
 const mark = el('highlight');
 const numbers = new Intl.NumberFormat('ar');
@@ -87,6 +88,30 @@ let idleLoggedOut = false;
 let zoomedIn = false;
 let adminEditMode = false;
 let lensActive = false;
+let spreadPref = localStorage.getItem('waraq_spread') !== '0';
+
+function isSpreadActive() {
+  return Boolean(scanLeft) && spreadPref && window.innerWidth >= 900;
+}
+
+function getSpreadPair(index) {
+  if (!issue || !issue.sections.length) return { right: 0, left: -1 };
+  const total = issue.sections.length;
+  if (!isSpreadActive() || total <= 1 || index <= 0) {
+    return { right: Math.max(0, Math.min(index, total - 1)), left: -1 };
+  }
+  const right = index % 2 === 1 ? index : index - 1;
+  const left = right + 1 < total ? right + 1 : -1;
+  return { right, left };
+}
+
+function updateSpreadButton() {
+  const btn = el('spread-toggle');
+  if (!btn) return;
+  const active = isSpreadActive();
+  btn.setAttribute('aria-pressed', String(active));
+  btn.textContent = active ? '📖 صفحتان' : '📄 صفحة واحدة';
+}
 const LENS_ZOOM = 2.5;
 const LENS_W = 320;
 const LENS_H = 200;
@@ -130,11 +155,39 @@ function pulse() {
 
 function frame() {
   if (!issue || !scan.complete || !scan.naturalWidth) return;
-  const section = issue.sections[current];
+  const pair = getSpreadPair(current);
+  const section = issue.sections[pair.right] || issue.sections[current];
   const w = viewport.clientWidth;
   const h = viewport.clientHeight;
   const imageW = scan.naturalWidth;
   const imageH = scan.naturalHeight;
+  const showDual = pair.left >= 0 && scanLeft && !scanLeft.hidden && scanLeft.complete && scanLeft.naturalWidth;
+
+  if (showDual) {
+    const leftW = scanLeft.naturalWidth;
+    const leftH = scanLeft.naturalHeight;
+    const gap = 2;
+    const maxH = Math.max(imageH, leftH);
+    const fitScale = Math.min((w - 16) / (imageW + leftW + gap), (h - 16) / maxH);
+    const scale = fitScale * pinchZoom;
+    const totalW = (imageW + leftW) * scale + gap;
+    const startX = (w - totalW) / 2;
+    const leftX = startX;
+    const leftY = (h - leftH * scale) / 2;
+    const rightX = startX + leftW * scale + gap;
+    const rightY = (h - imageH * scale) / 2;
+
+    const tfRight = 'translate(' + rightX + 'px,' + rightY + 'px) scale(' + scale + ')';
+    const tfLeft = 'translate(' + leftX + 'px,' + leftY + 'px) scale(' + scale + ')';
+    scan.style.webkitTransform = tfRight;
+    scan.style.transform = tfRight;
+    scanLeft.style.webkitTransform = tfLeft;
+    scanLeft.style.transform = tfLeft;
+    if (mark) mark.hidden = true;
+    mini.hidden = true;
+    return;
+  }
+
   const fitScale = Math.min(w / imageW, h / imageH);
   const scale = fitScale * pinchZoom;
 
@@ -210,22 +263,24 @@ function updateZoomButton() {
 
 function render(index) {
   if (!issue || index < 0 || index >= issue.sections.length) return;
-  if (current !== index) {
+  const pair = getSpreadPair(index);
+  const renderIdx = pair.right;
+  if (current !== renderIdx) {
     pinchZoom = 1;
     panX = 0;
     panY = 0;
   }
-  current = index;
-  const section = issue.sections[index];
+  current = renderIdx;
+  const section = issue.sections[renderIdx];
 
   const list = el('section-list');
   if (list) {
     const navBtns = list.querySelectorAll('.section-nav');
     navBtns.forEach((b, i) => {
-      if (i === index) b.setAttribute('aria-current', 'true');
+      if (i === renderIdx || i === pair.left) b.setAttribute('aria-current', 'true');
       else b.removeAttribute('aria-current');
     });
-    const button = navBtns[index];
+    const button = navBtns[renderIdx];
     if (button) {
       const l = list.getBoundingClientRect();
       const r = button.getBoundingClientRect();
@@ -234,21 +289,31 @@ function render(index) {
     }
   }
 
-  progress.style.width = ((index + 1) / issue.sections.length) * 100 + '%';
+  const progressIdx = pair.left >= 0 ? pair.left : renderIdx;
+  progress.style.width = ((progressIdx + 1) / issue.sections.length) * 100 + '%';
   el('headline').textContent = section.title;
   el('copy').textContent = section.text;
   el('copy').hidden = false;
   if (el('copy-editor-wrap')) el('copy-editor-wrap').hidden = true;
   if (el('admin-text-bar')) el('admin-text-bar').hidden = !(isAdmin() && adminEditMode && Boolean(section.id));
   el('copy').parentElement.scrollTop = 0;
-  const pageInfo = section.page ? ' · ص ' + numbers.format(section.page) : '';
-  el('position').textContent =
-    'صفحة ' + numbers.format(index + 1) + ' من ' + numbers.format(issue.sections.length) + pageInfo;
-  el('prev').disabled = index === 0;
-  el('next').disabled = index === issue.sections.length - 1;
+  if (pair.left >= 0) {
+    el('position').textContent =
+      'صفحتان ' + numbers.format(renderIdx + 1) + '–' + numbers.format(pair.left + 1) + ' من ' + numbers.format(issue.sections.length);
+  } else {
+    const pageInfo = section.page ? ' · ص ' + numbers.format(section.page) : '';
+    el('position').textContent =
+      'صفحة ' + numbers.format(renderIdx + 1) + ' من ' + numbers.format(issue.sections.length) + pageInfo;
+  }
+  el('prev').disabled = renderIdx === 0;
+  el('next').disabled = (pair.left >= 0 ? pair.left : renderIdx) >= issue.sections.length - 1;
   updateZoomButton(section);
+  updateSpreadButton();
   if (!arguments[1]) {
-    try { saveUserProgress(index); } catch {}
+    try {
+      saveUserProgress(renderIdx);
+      if (pair.left >= 0) recordPageVisit(pair.left);
+    } catch {}
   }
 
   scan.alt = 'صفحة من ' + el('publication').textContent + '، موضع ' + section.title;
@@ -263,6 +328,26 @@ function render(index) {
   } else {
     frame();
     pulse();
+  }
+
+  if (scanLeft) {
+    if (pair.left >= 0 && issue.sections[pair.left]) {
+      const leftSec = issue.sections[pair.left];
+      const leftTarget = resolveImageUrl(leftSec.image);
+      scanLeft.alt = 'صفحة من ' + el('publication').textContent + '، موضع ' + leftSec.title;
+      if (scanLeft.getAttribute('src') !== leftTarget) {
+        scanLeft.hidden = true;
+        scanLeft.src = leftTarget;
+        if (scanLeft.complete && scanLeft.naturalWidth) scanLeft.onload();
+      } else {
+        scanLeft.hidden = false;
+        frame();
+      }
+    } else {
+      scanLeft.hidden = true;
+      scanLeft.removeAttribute('src');
+      frame();
+    }
   }
 }
 
@@ -666,6 +751,20 @@ mini.onclick = event => {
   if (best >= 0 && best !== current) jump(best);
 };
 
+if (scanLeft) {
+  scanLeft.onload = () => {
+    if (!issue) return;
+    const pair = getSpreadPair(current);
+    const expected = pair.left >= 0 ? resolveImageUrl(issue.sections[pair.left]?.image) : '';
+    if (!expected || scanLeft.getAttribute('src') !== expected) return;
+    scanLeft.hidden = false;
+    frame();
+  };
+  scanLeft.onerror = () => {
+    scanLeft.hidden = true;
+  };
+}
+
 scan.onerror = () => {
   if (issue) el('scanStatus').textContent = 'تعذّر عرض الصورة. أعد تحميل الصفحة للمحاولة مجددًا.';
 };
@@ -674,8 +773,33 @@ function jump(index) {
   render(index);
 }
 
-el('prev').onclick = () => jump(current - 1);
-el('next').onclick = () => jump(current + 1);
+el('prev').onclick = () => {
+  if (isSpreadActive()) {
+    const pair = getSpreadPair(current);
+    jump(pair.right <= 1 ? 0 : pair.right - 2);
+  } else {
+    jump(current - 1);
+  }
+};
+el('next').onclick = () => {
+  if (isSpreadActive() && issue) {
+    const pair = getSpreadPair(current);
+    const nextIdx = pair.right + (pair.left >= 0 ? 2 : 1);
+    jump(Math.min(issue.sections.length - 1, nextIdx));
+  } else {
+    jump(current + 1);
+  }
+};
+
+if (el('spread-toggle')) {
+  updateSpreadButton();
+  el('spread-toggle').onclick = () => {
+    spreadPref = !spreadPref;
+    try { localStorage.setItem('waraq_spread', spreadPref ? '1' : '0'); } catch {}
+    updateSpreadButton();
+    if (issue) render(current, true);
+  };
+}
 const lensEl = document.createElement('div');
 lensEl.id = 'magnifier-lens';
 lensEl.className = 'magnifier-lens';
@@ -687,12 +811,25 @@ function updateMagnifier(clientX, clientY) {
     lensEl.hidden = true;
     return;
   }
-  const imgRect = scan.getBoundingClientRect();
   const vpRect = viewport.getBoundingClientRect();
-  if (
-    clientX < imgRect.left || clientX > imgRect.right ||
-    clientY < imgRect.top || clientY > imgRect.bottom
-  ) {
+  let targetEl = scan;
+  let imgRect = scan.getBoundingClientRect();
+  const inRight =
+    clientX >= imgRect.left && clientX <= imgRect.right &&
+    clientY >= imgRect.top && clientY <= imgRect.bottom;
+  if (!inRight && scanLeft && !scanLeft.hidden && scanLeft.src && scanLeft.naturalWidth) {
+    const leftRect = scanLeft.getBoundingClientRect();
+    const inLeft =
+      clientX >= leftRect.left && clientX <= leftRect.right &&
+      clientY >= leftRect.top && clientY <= leftRect.bottom;
+    if (inLeft) {
+      targetEl = scanLeft;
+      imgRect = leftRect;
+    } else {
+      lensEl.hidden = true;
+      return;
+    }
+  } else if (!inRight) {
     lensEl.hidden = true;
     return;
   }
@@ -701,7 +838,7 @@ function updateMagnifier(clientX, clientY) {
   const halfW = LENS_W / 2;
   const halfH = LENS_H / 2;
   lensEl.hidden = false;
-  lensEl.style.backgroundImage = `url("${scan.src}")`;
+  lensEl.style.backgroundImage = `url("${targetEl.src}")`;
   lensEl.style.backgroundSize = `${imgRect.width * LENS_ZOOM}px ${imgRect.height * LENS_ZOOM}px`;
   lensEl.style.backgroundPosition = `${-(relX * LENS_ZOOM - halfW)}px ${-(relY * LENS_ZOOM - halfH)}px`;
   lensEl.style.left = `${clientX - vpRect.left - halfW}px`;
