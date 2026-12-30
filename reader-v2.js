@@ -91,16 +91,20 @@ let lensActive = false;
 let spreadPref = localStorage.getItem('waraq_spread') !== '0';
 
 function isSpreadActive() {
-  return Boolean(scanLeft) && spreadPref && window.innerWidth >= 900;
+  return Boolean(scanLeft) && spreadPref && (
+    window.innerWidth >= 900 ||
+    (window.innerWidth >= 700 && window.innerWidth > window.innerHeight)
+  );
 }
 
 function getSpreadPair(index) {
   if (!issue || !issue.sections.length) return { right: 0, left: -1 };
   const total = issue.sections.length;
-  if (!isSpreadActive() || total <= 1 || index <= 0) {
-    return { right: Math.max(0, Math.min(index, total - 1)), left: -1 };
+  const clamped = Math.max(0, Math.min(index, total - 1));
+  if (!isSpreadActive() || total <= 1) {
+    return { right: clamped, left: -1 };
   }
-  const right = index % 2 === 1 ? index : index - 1;
+  const right = clamped - (clamped % 2);
   const left = right + 1 < total ? right + 1 : -1;
   return { right, left };
 }
@@ -773,22 +777,26 @@ function jump(index) {
   render(index);
 }
 
-el('prev').onclick = () => {
+function stepTarget(direction) {
+  if (!issue || !issue.sections.length) return -1;
   if (isSpreadActive()) {
     const pair = getSpreadPair(current);
-    jump(pair.right <= 1 ? 0 : pair.right - 2);
-  } else {
-    jump(current - 1);
+    const target = pair.right + (direction > 0 ? 2 : -2);
+    if (target < 0 || target >= issue.sections.length) return -1;
+    return target;
   }
+  const target = current + direction;
+  if (target < 0 || target >= issue.sections.length) return -1;
+  return target;
+}
+
+el('prev').onclick = () => {
+  const target = stepTarget(-1);
+  if (target >= 0) jump(target);
 };
 el('next').onclick = () => {
-  if (isSpreadActive() && issue) {
-    const pair = getSpreadPair(current);
-    const nextIdx = pair.right + (pair.left >= 0 ? 2 : 1);
-    jump(Math.min(issue.sections.length - 1, nextIdx));
-  } else {
-    jump(current + 1);
-  }
+  const target = stepTarget(1);
+  if (target >= 0) jump(target);
 };
 
 if (el('spread-toggle')) {
@@ -984,8 +992,8 @@ viewport.addEventListener(
     }
     lastWheel = now;
     wheelSum += delta;
-    const next = current + Math.sign(delta);
-    if (!consumed && (next < 0 || next >= issue.sections.length)) return;
+    const next = stepTarget(Math.sign(delta));
+    if (!consumed && next < 0) return;
     event.preventDefault();
     if (!consumed && Math.abs(wheelSum) >= 28) {
       consumed = true;
@@ -1089,11 +1097,24 @@ document.addEventListener('keydown', event => {
     return;
   }
   const direction = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[event.key];
-  if (direction && current + direction >= 0 && current + direction < issue.sections.length) {
+  const target = direction ? stepTarget(direction) : -1;
+  if (target >= 0) {
     event.preventDefault();
-    jump(current + direction);
+    jump(target);
   }
 });
+
+let lastSpreadActive = isSpreadActive();
+function handleLayoutChange() {
+  const nowActive = isSpreadActive();
+  if (nowActive !== lastSpreadActive) {
+    lastSpreadActive = nowActive;
+    updateSpreadButton();
+    if (issue) render(current, true);
+  }
+}
+window.addEventListener('resize', handleLayoutChange);
+window.addEventListener('orientationchange', () => setTimeout(handleLayoutChange, 150));
 
 new ResizeObserver(frame).observe(viewport);
 

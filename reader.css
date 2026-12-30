@@ -84,7 +84,7 @@ body {
   border-color: var(--ink);
 }
 
-@media (max-width: 899px) {
+@media (max-width: 699px), (max-width: 899px) and (orientation: portrait) {
   .spread-toggle-btn {
     display: none;
   }
