@@ -226,6 +226,11 @@ async function queryIssue(env, pub, issueNum) {
 }
 
 async function seedIssueFromAssets(env, pub, issueNum, requestUrl) {
+  const existing = await queryIssue(env, pub, issueNum);
+  if (existing && existing.sections && existing.sections.length > 0) {
+    return existing;
+  }
+
   const path = assetPathFor(pub, issueNum);
   if (!path) return null;
 
@@ -243,7 +248,7 @@ async function seedIssueFromAssets(env, pub, issueNum, requestUrl) {
   sections.forEach((s, idx) => {
     stmts.push(
       env.DB.prepare(
-        'INSERT INTO sections (pub, issue_num, sort_order, page, title, text, x, y, width, image, highlight) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        'INSERT OR IGNORE INTO sections (pub, issue_num, sort_order, page, title, text, x, y, width, image, highlight) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
       ).bind(
         pub,
         issueNum,
