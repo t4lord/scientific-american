@@ -109,7 +109,13 @@ function getSpreadPair(index) {
   return { right, left };
 }
 
+function syncSpreadLayoutClass() {
+  const readerEl = document.querySelector('.reader');
+  if (readerEl) readerEl.classList.toggle('is-spread', isSpreadActive());
+}
+
 function updateSpreadButton() {
+  syncSpreadLayoutClass();
   const btn = el('spread-toggle');
   if (!btn) return;
   const active = isSpreadActive();
@@ -172,7 +178,7 @@ function frame() {
     const leftH = scanLeft.naturalHeight;
     const gap = 2;
     const maxH = Math.max(imageH, leftH);
-    const fitScale = Math.min((w - 16) / (imageW + leftW + gap), (h - 16) / maxH);
+    const fitScale = Math.min((w - 8) / (imageW + leftW + gap), (h - 8) / maxH);
     const scale = fitScale * pinchZoom;
     const totalW = (imageW + leftW) * scale + gap;
     const startX = (w - totalW) / 2;
@@ -809,6 +815,8 @@ if (el('spread-toggle')) {
     updateSpreadButton();
     if (issue) render(current, true);
   };
+} else {
+  syncSpreadLayoutClass();
 }
 const lensEl = document.createElement('div');
 lensEl.id = 'magnifier-lens';

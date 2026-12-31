@@ -1338,6 +1338,193 @@ button:disabled {
   }
 }
 
+.reader.is-spread {
+  display: grid;
+  grid-template-columns: 1fr 156px;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  direction: ltr;
+  background: #fff;
+}
+
+.reader.is-spread aside {
+  display: contents;
+}
+
+.reader.is-spread .sidebar-head {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 12px;
+  overflow-x: auto;
+  white-space: nowrap;
+  border-bottom: 1px solid #45605d;
+  direction: rtl;
+}
+
+.reader.is-spread .sidebar-head nav {
+  flex-wrap: nowrap;
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: none;
+  font-size: 0.82rem;
+  gap: 3px;
+}
+
+.reader.is-spread .sidebar-head nav a {
+  padding: 3px 8px;
+}
+
+.reader.is-spread .pub-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.reader.is-spread .pub-row h1,
+.reader.is-spread #edition,
+.reader.is-spread .user-note {
+  display: none;
+}
+
+.reader.is-spread .user-bar {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
+  flex-shrink: 0;
+}
+
+.reader.is-spread .user-btn {
+  padding: 3px 9px;
+  font-size: 0.78rem;
+}
+
+.reader.is-spread .user-panel {
+  position: fixed;
+  top: 48px;
+  left: 12px;
+  max-width: 380px;
+  z-index: 60;
+  background: #142a29;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.reader.is-spread .admin-tools {
+  margin-top: 0;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.reader.is-spread .canvas {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.reader.is-spread .sidebar-body {
+  grid-column: 2;
+  grid-row: 2;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  padding: 8px 8px 10px;
+  gap: 8px;
+  background: #f8f8f3;
+  border-left: 1px solid var(--line);
+  border-top: none;
+  direction: rtl;
+  overflow: hidden;
+}
+
+.reader.is-spread .sidebar-tools {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  font-size: 0.78rem;
+  flex-shrink: 0;
+}
+
+.reader.is-spread .position-nav {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.reader.is-spread #position {
+  text-align: center;
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+
+.reader.is-spread .controls {
+  display: flex;
+  gap: 4px;
+  padding-top: 0;
+}
+
+.reader.is-spread .sidebar-tools .controls button {
+  flex: 1;
+  padding: 4px 6px;
+  font-size: 0.78rem;
+}
+
+.reader.is-spread .tool-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.reader.is-spread .spread-toggle-btn,
+.reader.is-spread .zoom-lens-btn,
+.reader.is-spread .admin-btn {
+  padding: 3px 7px;
+  font-size: 0.75rem;
+}
+
+.reader.is-spread #sections-label {
+  display: none;
+}
+
+.reader.is-spread #section-list {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: center;
+  overflow-y: auto;
+  overflow-x: hidden;
+  gap: 8px;
+  padding: 2px;
+  height: auto;
+  max-height: none;
+}
+
+.reader.is-spread #section-list .section-item {
+  flex: 0 0 auto;
+  width: 108px;
+  height: auto;
+}
+
+.reader.is-spread article:not([hidden]) {
+  max-height: 30%;
+  overflow-y: auto;
+  flex-shrink: 0;
+  font-size: 0.78rem;
+}
+
 .admin-pub-tile[hidden] {
   display: none !important;
 }
