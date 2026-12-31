@@ -65,6 +65,12 @@
       "date": "ربيع الأول ١٣٧٤هـ",
       "label": "المجلد ٢ · العدد ٢ (١٣٧٤هـ)",
       "file": "archive/qafilah/issue-011.json"
+    },
+    {
+      "issue": 12,
+      "date": "ربيع الآخر ١٣٧٤هـ",
+      "label": "المجلد ٢ · العدد ٣ (١٣٧٤هـ)",
+      "file": "archive/qafilah/issue-012.json"
     }
   ]
 }
